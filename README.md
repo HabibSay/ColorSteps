@@ -1,4 +1,4 @@
-# qrcode
+# ColorSteps
 
 ## Project setup
 ```

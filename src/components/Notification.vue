@@ -2,20 +2,31 @@
     <div ref="wrapper" class="wrapper" :class="{hide: hide}">
         <div class="toast">
             <div class="content">
-                <div :style="{background: iconColor}" class="icon"><img width="35px" src="../assets/icons/Note-Accept.1.svg"></div>
+                <div :style="{background: iconColor}" class="icon"><HugeiconsIcon :icon="icons.check" :size="35" color="#ffffff" /></div>
                 <div class="details">
                     <span>{{titleCode}}</span>
                     <p>Copié</p>
                 </div>
             </div>
-            <div @click="$refs.wrapper.classList.add('hide')" class="close-icon"><img title="close" width="40px" src="../assets/icons/Close-Square.svg"></div>
+            <div @click="$refs.wrapper.classList.add('hide')" class="close-icon"><HugeiconsIcon :icon="icons.close" :size="40" color="currentColor" /></div>
             <div class="progress"></div>
         </div>
     </div>
 </template>
 
 <script>
+import { HugeiconsIcon } from '@hugeicons/vue'
+import { CheckmarkCircle02Icon, CancelSquareIcon } from '@hugeicons/core-free-icons'
+
 export default {
+    components: {
+        HugeiconsIcon
+    },
+    data() {
+        return {
+            icons: { check: CheckmarkCircle02Icon, close: CancelSquareIcon }
+        }
+    },
     props: {
         titleCode: String,
         iconColor: String,

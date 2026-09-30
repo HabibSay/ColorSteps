@@ -1,0 +1,4 @@
+# Libraries vendues/minifiées non maintenues (hors de notre code applicatif)
+src/assets/js/
+dist_electron/
+dist/

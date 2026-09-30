@@ -1,0 +1,23 @@
+node_modules/
+dist/
+dist_electron/
+out/
+release/
+build/
+coverage/
+
+# editors / OS
+.idea/
+.vscode/
+*.log
+npm-debug.log*
+yarn-error.log*
+Thumbs.db
+.DS_Store
+
+# local env
+.env
+.env.local
+
+# stray binary from manual Electron extraction
+/electron.exe

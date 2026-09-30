@@ -10,8 +10,6 @@
 </template>
 
 <script>
-const { remote } = window.require('electron')
-
 import Option from "@/components/Option"
 import All from './components/All.vue'
 
@@ -22,7 +20,7 @@ export default {
   },
   methods: {
     reset() {
-      remote.getCurrentWindow().reload()
+      window.api.reloadWindow()
     }
   },
 }

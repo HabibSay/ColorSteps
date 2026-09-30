@@ -2,25 +2,32 @@
     <div>
         <header>
             <div class="logo-name">ColorSteps</div>
-            <div @click="closeWindow()" class="option option1" id="close">✖</div>
-            <div @click="minimizeWindow()" class="option option2" id="minimize">⚊</div>
+            <div @click="closeWindow()" class="option option1" id="close" title="Fermer"><HugeiconsIcon :icon="icons.close" :size="16" color="currentColor" /></div>
+            <div @click="minimizeWindow()" class="option option2" id="minimize" title="Réduire"><HugeiconsIcon :icon="icons.minimize" :size="16" color="currentColor" /></div>
         </header>
     </div>
 </template>
 
 <script>
-const { remote } = require('electron')
+import { HugeiconsIcon } from '@hugeicons/vue'
+import { Cancel01Icon, MinusIcon } from '@hugeicons/core-free-icons'
 
 export default {
     name: 'Option',
     components: {
+        HugeiconsIcon
+    },
+    data() {
+        return {
+            icons: { close: Cancel01Icon, minimize: MinusIcon }
+        }
     },
     methods: {
         closeWindow() {
-            remote.getCurrentWindow().close();
+            window.api.closeWindow();
         },
         minimizeWindow() {
-            remote.getCurrentWindow().minimize();
+            window.api.minimizeWindow();
         }
     }
 }
@@ -51,6 +58,9 @@ header {
 
 .option {
     color:white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 10px 15px;
     font-size: 1rem;
     cursor: pointer;

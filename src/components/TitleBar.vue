@@ -2,16 +2,18 @@
 import { HugeiconsIcon } from '@hugeicons/vue'
 import { Cancel01Icon, MinusIcon } from '@hugeicons/core-free-icons'
 const icons = { close: Cancel01Icon, minimize: MinusIcon }
+const minimize = () => window.api.minimizeWindow()
+const close = () => window.api.closeWindow()
 </script>
 
 <template>
   <header class="titlebar">
     <span class="display brand">ColorSteps</span>
     <div class="win-controls">
-      <button class="win-btn" title="Réduire" @click="window.api.minimizeWindow()">
+      <button class="win-btn" title="Réduire" @click="minimize">
         <HugeiconsIcon :icon="icons.minimize" :size="16" color="currentColor" />
       </button>
-      <button class="win-btn win-close" title="Fermer" @click="window.api.closeWindow()">
+      <button class="win-btn win-close" title="Fermer" @click="close">
         <HugeiconsIcon :icon="icons.close" :size="16" color="currentColor" />
       </button>
     </div>

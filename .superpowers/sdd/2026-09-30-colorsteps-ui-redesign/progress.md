@@ -26,4 +26,5 @@ Baseline (merge-base for this feature work): 6ed4e76
   tokens.css/main.js (T1) vs main/index.js (T7) — disjoint. Clean besides above.
 
 ## Task status
-- Task 1: pending
+- Task 1: complete (commit 6ed4e76..<t1>, review clean — self-review, no subagent)
+- Task 2: pending

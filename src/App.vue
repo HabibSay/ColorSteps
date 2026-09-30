@@ -30,7 +30,7 @@ export default {
 #app {
     width: 100%;
     height: 100vh;
-    background: #181B25;
+    background: var(--bg);
 }
 .container {
     width: 100%;

@@ -43,3 +43,11 @@ npm install-scripts approve electron esbuild   # ou: npx allow-scripts approve e
 node node_modules/electron/install.js
 ```
 (`npm run build` n'a **pas** besoin du binaire : il ne fait que compiler.)
+
+## Direction visuelle
+
+UI repensée en **« éditorial / bold »** : la couleur est le héro. Grille 32/68
+(panneau de contrôles + poster de bandes full-height), typographie display
+Archivo + Inter, contraste texte/couleur automatique, overlay de détail plein
+écran, raccourcis clavier (R, ←/→, Entrée, C, Échap), accessibility ARIA.
+Détails : `docs/superpowers/specs/2026-09-30-colorsteps-ui-redesign-design.md`.

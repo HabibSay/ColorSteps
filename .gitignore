@@ -21,3 +21,6 @@ Thumbs.db
 
 # stray binary from manual Electron extraction
 /electron.exe
+
+# SDD scratch workspace (ledger, briefs)
+.superpowers/

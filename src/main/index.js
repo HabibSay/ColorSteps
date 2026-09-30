@@ -32,8 +32,10 @@ function hardenWindow(win) {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 766,
-    height: 480,
+    width: 900,
+    height: 560,
+    minWidth: 760,
+    minHeight: 500,
     resizable: true,
     frame: false,
     webPreferences: {

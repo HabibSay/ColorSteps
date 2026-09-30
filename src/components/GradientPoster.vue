@@ -12,5 +12,6 @@ const emit = defineEmits(['select'])
 </template>
 
 <style scoped>
-.poster { display: flex; flex-direction: row; height: 100%; min-width: 0; }
+.poster { display: flex; flex-direction: row; height: 100%; min-width: 0;
+  gap: 2px; background: var(--bg); }
 </style>

@@ -18,5 +18,5 @@ const emit = defineEmits(['update:color1', 'update:color2', 'update:steps', 'ran
 
 <style scoped>
 .controls { display: flex; flex-direction: column; gap: 24px; padding: 32px 24px; height: 100%;
-  background: var(--bg); }
+  min-width: 0; overflow: hidden; background: var(--bg); }
 </style>

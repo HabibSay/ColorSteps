@@ -9,19 +9,21 @@ const style = computed(() => ({ background: `rgb(${props.color})`, color: adjust
 
 <template>
   <div class="band" :class="{ active }" role="button" tabindex="0" :style="style"
-       :aria-label="hex" @click="emit('select', index)" @keydown.enter="emit('select', index)">
+       :aria-label="'Copier ' + hex" :title="'Copier ' + hex"
+       @click="emit('select', index)" @keydown.enter="emit('select', index)">
     <span class="band-no display">{{ String(index + 1).padStart(2, '0') }}</span>
     <span class="band-hex display">{{ hex }}</span>
   </div>
 </template>
 
 <style scoped>
-.band { flex: 1; min-width: 0; display: flex; flex-direction: column;
-  justify-content: space-between; padding: 24px 16px; cursor: pointer; border: none;
-  transition: transform var(--dur) var(--ease); }
+.band { flex: 1 1 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between; padding: 16px 4px; cursor: pointer;
+  border: none; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .band:hover { transform: translateY(-2px); }
-.band:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
-.band.active { box-shadow: inset 0 0 0 3px rgba(0,0,0,.2); }
-.band-no { font-size: clamp(28px, 3vw, 44px); opacity: .85; }
-.band-hex { font-size: clamp(14px, 1.4vw, 20px); }
+.band:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; }
+.band.active { box-shadow: inset 0 0 0 3px var(--accent); }
+.band-no { font-size: clamp(14px, 1.6vw, 26px); opacity: .9; line-height: 1; }
+.band-hex { writing-mode: vertical-rl; font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: .02em; white-space: nowrap; }
 </style>

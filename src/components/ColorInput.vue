@@ -34,14 +34,14 @@ function onInput(e) {
 </template>
 
 <style scoped>
-.color-input { display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; align-items: center; gap: 8px; }
-.swatch { width: 44px; height: 44px; padding: 0; border: 1px solid var(--border);
+.color-input { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.swatch { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border);
   border-radius: var(--r-md); background: none; cursor: pointer; }
 .swatch::-webkit-color-swatch-wrapper { padding: 4px; }
 .swatch::-webkit-color-swatch { border: none; border-radius: calc(var(--r-md) - 4px); }
 .hex {
-  flex: 1; height: 44px; padding: 0 12px; border-radius: var(--r-md);
+  flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border-radius: var(--r-md);
   border: 1px solid var(--border); background: var(--bg); color: var(--fg);
   font: 600 16px 'Inter Variable', sans-serif; text-transform: uppercase; outline: none;
 }

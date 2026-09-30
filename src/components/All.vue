@@ -30,7 +30,11 @@ function copyIndex(i) {
   window.api.copyText(hex)
   showToast(hex)
 }
-function onRandom() { color1.value = randomHex(); color2.value = randomHex() }
+function onRandom(field) {
+  const v = randomHex()
+  if (field === 'color2') color2.value = v
+  else color1.value = v
+}
 function selectBand(i) { active.value = i; copyIndex(i) }
 
 function onKey(e) {
@@ -39,7 +43,6 @@ function onKey(e) {
   const action = resolveShortcut(e.key)
   if (!action) return
   switch (action) {
-    case 'random': onRandom(); break
     case 'next': active.value = Math.min((active.value ?? -1) + 1, colors.value.length - 1); break
     case 'prev': active.value = Math.max((active.value ?? 1) - 1, 0); break
     case 'open':

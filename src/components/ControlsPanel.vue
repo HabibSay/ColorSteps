@@ -8,11 +8,11 @@ const emit = defineEmits(['update:color1', 'update:color2', 'update:steps', 'ran
 <template>
   <section class="controls">
     <ColorInput label="De" :modelValue="color1"
-                @update:modelValue="emit('update:color1', $event)" @random="emit('random')" />
+                @update:modelValue="emit('update:color1', $event)" @random="emit('random', 'color1')" />
     <StepsSlider :modelValue="steps" :min="min" :max="max"
                  @update:modelValue="emit('update:steps', $event)" />
     <ColorInput label="Vers" :modelValue="color2"
-                @update:modelValue="emit('update:color2', $event)" @random="emit('random')" />
+                @update:modelValue="emit('update:color2', $event)" @random="emit('random', 'color2')" />
   </section>
 </template>
 

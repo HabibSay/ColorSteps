@@ -51,3 +51,19 @@ UI repensée en **« éditorial / bold »** : la couleur est le héro. Grille 32
 Archivo + Inter, contraste texte/couleur automatique, overlay de détail plein
 écran, raccourcis clavier (R, ←/→, Entrée, C, Échap), accessibility ARIA.
 Détails : `docs/superpowers/specs/2026-09-30-colorsteps-ui-redesign-design.md`.
+
+## Publication (releases)
+
+1. Versionnage sémantique : `npm version patch|minor|major` (crée un commit + un
+   tag `vX.Y.Z`).
+2. Publier : `git push && git push --tags`.
+3. Le tag `v*` déclenche `.github/workflows/release.yml` : build multi-OS
+   (Windows/macOS/Linux) via electron-builder et publication des installers en
+   **GitHub Release** (utilise `GITHUB_TOKEN`, scope `contents: write`).
+
+- **Tester sans publier** : workflow **« Package installers »** (exécution
+  manuelle) dépose les binaires en artefacts.
+- **Icônes d'app** : déposer `build/icon.ico`, `build/icon.icns`,
+  `build/icon.png` (512×512) pour remplacer l'icône par défaut d'Electron.
+- **Auto-update** : non câblé (reporté) — nécessite des releases signées
+  (notamment macOS) et `electron-updater`.

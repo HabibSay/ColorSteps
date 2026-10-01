@@ -5,7 +5,7 @@ import ControlsPanel from './ControlsPanel.vue'
 import GradientPoster from './GradientPoster.vue'
 import CopyToast from './CopyToast.vue'
 import ShortcutsHelp from './ShortcutsHelp.vue'
-import { interpolateColors, formatColor, randomHex, harmonize } from '../utils/color'
+import { interpolateColors, formatColor, randomHex, harmonize, applyOverrides, colorName } from '../utils/color'
 import { resolveShortcut } from '../composables/shortcuts'
 
 const min = 3
@@ -22,9 +22,12 @@ const mode = ref('oklab')
 const easing = ref('linear')
 const format = ref('hex')
 const harmony = ref('complementary')
+const overrides = ref({})
+const locked = ref({})
 let _toastTimer = null
 
-const colors = computed(() => interpolateColors(color1.value, color2.value, steps.value, { mode: mode.value, easing: easing.value }))
+const baseColors = computed(() => interpolateColors(color1.value, color2.value, steps.value, { mode: mode.value, easing: easing.value }))
+const colors = computed(() => applyOverrides(baseColors.value, overrides.value, locked.value))
 const suggestions = computed(() => harmonize(color1.value, harmony.value))
 
 function applyHarmony() {
@@ -32,6 +35,19 @@ function applyHarmony() {
   if (s.length) color2.value = s[0]
 }
 function useSuggestion(hex) { color2.value = hex }
+
+function onEdit(index, hex) {
+  overrides.value = { ...overrides.value, [index]: hex }
+  locked.value = { ...locked.value, [index]: true }
+}
+function onToggleLock(index) {
+  const l = { ...locked.value }
+  const o = { ...overrides.value }
+  if (l[index]) { l[index] = false; delete o[index] }
+  else { o[index] = colorName(baseColors.value[index]); l[index] = true }
+  locked.value = l
+  overrides.value = o
+}
 
 function showToast(text) {
   toastText.value = text
@@ -68,7 +84,7 @@ function onKey(e) {
   }
 }
 
-watch(colors, () => { active.value = null })
+watch(steps, () => { overrides.value = {}; locked.value = {}; active.value = null })
 onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_toastTimer) })
 </script>
@@ -87,7 +103,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
           :min="min" :max="max" @random="onRandom" />
       </div>
 
-      <GradientPoster :colors="colors" :active-index="active" :format="format" @select="selectBand" />
+      <GradientPoster :colors="colors" :active-index="active" :format="format" :locked="locked"
+                      @select="selectBand" @edit="onEdit" @toggle-lock="onToggleLock" />
     </div>
 
     <CopyToast :text="toastText" :visible="toastVisible" />

@@ -243,6 +243,21 @@ export function formatColor(color, fmt = 'hex') {
   return colorName(color)
 }
 
+/**
+ * Applique les ancres verrouillées sur une rampe calculée.
+ * @param {number[][]} base - [[r,g,b], ...]
+ * @param {Object} overrides - { [index]: '#RRGGBB' }
+ * @param {Object} locked - { [index]: true }
+ * Seules les étapes verrouillées avec un hex valide remplacent la base.
+ */
+export function applyOverrides(base, overrides = {}, locked = {}) {
+  return base.map((rgb, i) => {
+    const hex = overrides[i]
+    if (locked[i] && hex && rgbObjectFromHex(hex)) return rgbArrayFromHex(hex)
+    return rgb
+  })
+}
+
 export const HARMONY_SCHEMES = ['complementary', 'analogous', 'triadic', 'monochrome']
 
 function hslHex(h, s, l) {

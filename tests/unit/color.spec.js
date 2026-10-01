@@ -10,6 +10,7 @@ import {
   parseColor,
   formatColor,
   harmonize,
+  applyOverrides,
   hslObjectFromHex,
   EASINGS
 } from '../../src/utils/color'
@@ -119,5 +120,23 @@ describe('utils/color — harmonize', () => {
   })
   it('invalid hex returns empty', () => {
     expect(harmonize('nope', 'complementary')).toEqual([])
+  })
+})
+
+describe('utils/color — applyOverrides', () => {
+  const base = [[0, 0, 0], [128, 128, 128], [255, 255, 255]]
+  it('keeps base when nothing locked', () => {
+    expect(applyOverrides(base, {}, {})).toEqual(base)
+  })
+  it('replaces a locked index that has an override', () => {
+    const out = applyOverrides(base, { 1: '#FF0000' }, { 1: true })
+    expect(out[1]).toEqual([255, 0, 0])
+    expect(out[0]).toEqual([0, 0, 0])
+  })
+  it('ignores an override that is not locked', () => {
+    expect(applyOverrides(base, { 1: '#FF0000' }, {})[1]).toEqual([128, 128, 128])
+  })
+  it('ignores a lock without a valid override', () => {
+    expect(applyOverrides(base, { 1: 'nope' }, { 1: true })[1]).toEqual([128, 128, 128])
   })
 })

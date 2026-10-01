@@ -91,9 +91,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
 @media (max-width: 820px) {
   .app-grid { grid-template-columns: 1fr; }
   .controls-wrap {
-    position: fixed; top: 40px; left: 0; width: min(320px, 82%);
-    z-index: 30; background: var(--bg); border: 1px solid var(--border); border-top: none;
-    border-radius: 0 0 var(--r-lg) 0; box-shadow: 0 12px 30px rgba(0,0,0,.4);
+    position: fixed; top: 40px; left: 0; bottom: 0; width: min(320px, 82%);
+    z-index: 30; background: var(--bg); border-right: 1px solid var(--border);
     transform: translateX(-100%); transition: transform var(--dur) var(--ease);
   }
   .app-grid.collapsed .controls-wrap { display: block; transform: translateX(-100%); }

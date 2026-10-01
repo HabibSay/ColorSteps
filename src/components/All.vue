@@ -87,19 +87,22 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
 
 <style scoped>
 .app { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
-.app-grid { flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr; min-height: 0; min-width: 0; overflow: hidden; }
-.controls-wrap { min-width: 0; min-height: 0; }
-.app-grid.collapsed { grid-template-columns: 1fr; }
-.app-grid.collapsed .controls-wrap { display: none; }
+.app-grid {
+  flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0; min-width: 0; overflow: hidden;
+  transition: grid-template-columns var(--dur) var(--ease);
+}
+.controls-wrap { min-width: 0; min-height: 0; overflow: hidden; }
+.app-grid.collapsed { grid-template-columns: 0 1fr; }
 
 @media (max-width: 820px) {
-  .app-grid { grid-template-columns: 1fr; }
+  .app-grid, .app-grid.collapsed { grid-template-columns: 1fr; transition: none; }
   .controls-wrap {
     position: fixed; top: 40px; left: 0; bottom: 0; width: min(320px, 82%);
     z-index: 30; background: var(--bg); border-right: 1px solid var(--border);
     transform: translateX(-100%); transition: transform var(--dur) var(--ease);
   }
-  .app-grid.collapsed .controls-wrap { display: block; transform: translateX(-100%); }
   .app-grid.drawer-open .controls-wrap { transform: translateX(0); }
 }
 </style>

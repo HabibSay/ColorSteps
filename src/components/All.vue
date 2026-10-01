@@ -5,7 +5,7 @@ import ControlsPanel from './ControlsPanel.vue'
 import GradientPoster from './GradientPoster.vue'
 import CopyToast from './CopyToast.vue'
 import ShortcutsHelp from './ShortcutsHelp.vue'
-import { interpolateColors, formatColor, randomHex } from '../utils/color'
+import { interpolateColors, formatColor, randomHex, harmonize } from '../utils/color'
 import { resolveShortcut } from '../composables/shortcuts'
 
 const min = 3
@@ -21,9 +21,17 @@ const helpOpen = ref(false)
 const mode = ref('oklab')
 const easing = ref('linear')
 const format = ref('hex')
+const harmony = ref('complementary')
 let _toastTimer = null
 
 const colors = computed(() => interpolateColors(color1.value, color2.value, steps.value, { mode: mode.value, easing: easing.value }))
+const suggestions = computed(() => harmonize(color1.value, harmony.value))
+
+function applyHarmony() {
+  const s = suggestions.value
+  if (s.length) color2.value = s[0]
+}
+function useSuggestion(hex) { color2.value = hex }
 
 function showToast(text) {
   toastText.value = text
@@ -74,6 +82,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
         <ControlsPanel
           v-model:color1="color1" v-model:color2="color2" v-model:steps="steps"
           v-model:mode="mode" v-model:easing="easing" v-model:format="format"
+          v-model:harmony="harmony" :suggestions="suggestions"
+          @apply-harmony="applyHarmony" @use-suggestion="useSuggestion"
           :min="min" :max="max" @random="onRandom" />
       </div>
 

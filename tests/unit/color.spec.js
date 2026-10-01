@@ -9,6 +9,8 @@ import {
   randomHex,
   parseColor,
   formatColor,
+  harmonize,
+  hslObjectFromHex,
   EASINGS
 } from '../../src/utils/color'
 
@@ -97,5 +99,25 @@ describe('utils/color — formatColor', () => {
     expect(formatColor(c, 'hex')).toBe('#0EBEFF')
     expect(formatColor(c, 'rgb')).toBe('rgb(14, 190, 255)')
     expect(formatColor(c, 'hsl')).toMatch(/^hsl\(\d+, \d+%, \d+%\)$/)
+  })
+})
+
+describe('utils/color — harmonize', () => {
+  it('complementary of red is cyan', () => {
+    expect(harmonize('#FF0000', 'complementary')).toEqual(['#00FFFF'])
+  })
+  it('triadic of red gives green and blue', () => {
+    expect(harmonize('#FF0000', 'triadic')).toEqual(['#00FF00', '#0000FF'])
+  })
+  it('analogous returns 2 valid hexes', () => {
+    const out = harmonize('#FF0000', 'analogous')
+    expect(out).toHaveLength(2)
+    out.forEach((h) => expect(h).toMatch(/^#[0-9A-F]{6}$/))
+  })
+  it('monochrome keeps the hue', () => {
+    harmonize('#FF0000', 'monochrome').forEach((h) => expect(hslObjectFromHex(h).h).toBe(0))
+  })
+  it('invalid hex returns empty', () => {
+    expect(harmonize('nope', 'complementary')).toEqual([])
   })
 })

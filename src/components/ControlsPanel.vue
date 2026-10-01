@@ -3,11 +3,13 @@ import ColorInput from './ColorInput.vue'
 import StepsSlider from './StepsSlider.vue'
 defineProps({
   color1: String, color2: String, steps: Number, min: Number, max: Number,
-  mode: String, easing: String, format: String
+  mode: String, easing: String, format: String,
+  harmony: String, suggestions: { type: Array, default: () => [] }
 })
 const emit = defineEmits([
   'update:color1', 'update:color2', 'update:steps',
-  'update:mode', 'update:easing', 'update:format', 'random'
+  'update:mode', 'update:easing', 'update:format',
+  'update:harmony', 'apply-harmony', 'use-suggestion', 'random'
 ])
 </script>
 
@@ -47,6 +49,25 @@ const emit = defineEmits([
         </select>
       </label>
     </div>
+
+    <div class="options">
+      <label class="field">
+        <span class="label">Harmonie</span>
+        <select class="sel" :value="harmony" @change="emit('update:harmony', $event.target.value)">
+          <option value="complementary">Complémentaire</option>
+          <option value="analogous">Analogue</option>
+          <option value="triadic">Triadique</option>
+          <option value="monochrome">Monochrome</option>
+        </select>
+      </label>
+      <div class="harmony-actions">
+        <button class="apply" @click="emit('apply-harmony')">Appliquer</button>
+        <div class="swatches">
+          <button v-for="s in suggestions" :key="s" class="chip" :style="{ background: s }"
+                  :title="s" :aria-label="'Utiliser ' + s" @click="emit('use-suggestion', s)"></button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -55,6 +76,14 @@ const emit = defineEmits([
 .options { display: flex; flex-direction: column; gap: 14px; padding-top: 8px;
   border-top: 1px solid var(--border); }
 .field { display: flex; flex-direction: column; gap: 6px; }
+.harmony-actions { display: flex; align-items: center; gap: 12px; }
+.apply { height: 40px; padding: 0 16px; border: none; border-radius: var(--r-md);
+  background: var(--accent); color: #fff; font: 600 15px 'Inter Variable', sans-serif; cursor: pointer; }
+.apply:hover { opacity: .9; }
+.swatches { display: flex; gap: 8px; }
+.chip { width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--border);
+  cursor: pointer; padding: 0; }
+.chip:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sel { height: 40px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--border);
   background: var(--bg); color: var(--fg); font: 600 15px 'Inter Variable', sans-serif; cursor: pointer; }
 .sel:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,141,221,.35); outline: none; }

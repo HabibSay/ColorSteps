@@ -243,6 +243,29 @@ export function formatColor(color, fmt = 'hex') {
   return colorName(color)
 }
 
+export const HARMONY_SCHEMES = ['complementary', 'analogous', 'triadic', 'monochrome']
+
+function hslHex(h, s, l) {
+  const hh = ((h % 360) + 360) % 360 / 360
+  const ss = Math.min(100, Math.max(0, s)) / 100
+  const ll = Math.min(100, Math.max(0, l)) / 100
+  const rgb = hslToRgbObject(hh, ss, ll)
+  return rgbToHex(rgb.r, rgb.g, rgb.b).toUpperCase()
+}
+
+/** Partenaires d'harmonie (d'après la teinte de `hex`), en '#RRGGBB'. */
+export function harmonize(hex, scheme = 'complementary') {
+  if (!hexArray(hex)) return []
+  const { h, s, l } = hslObjectFromHex(hex)
+  switch (scheme) {
+    case 'complementary': return [hslHex(h + 180, s, l)]
+    case 'analogous': return [hslHex(h - 30, s, l), hslHex(h + 30, s, l)]
+    case 'triadic': return [hslHex(h + 120, s, l), hslHex(h + 240, s, l)]
+    case 'monochrome': return [hslHex(h, s, l - 20), hslHex(h, s, l + 20)]
+    default: return []
+  }
+}
+
 /** Couleur de premier plan (#fff/#000) adaptée à une couleur [r,g,b]. */
 export function adjust(color) {
   const hex = rgbToHex(color[0], color[1], color[2])

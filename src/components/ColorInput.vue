@@ -3,11 +3,18 @@ import { ref, watch } from 'vue'
 import { HugeiconsIcon } from '@hugeicons/vue'
 import { ShuffleIcon, PipetteIcon } from '@hugeicons/core-free-icons'
 import { cssColorToHex } from '../utils/domColor'
+import { isEyeDropperSupported, pickColor } from '../utils/eyedropper'
 
 const props = defineProps({ modelValue: String, label: String })
-const emit = defineEmits(['update:modelValue', 'random', 'pick'])
+const emit = defineEmits(['update:modelValue', 'random'])
 const local = ref(props.modelValue)
 const invalid = ref(false)
+const canPick = isEyeDropperSupported()
+
+async function doPick() {
+  const hex = await pickColor()
+  if (hex) { local.value = hex; invalid.value = false; emit('update:modelValue', cssColorToHex(hex) || hex) }
+}
 
 // Ne recouvre le texte que si la valeur parente diffère de ce qui est saisi
 // (évite d'écraser la frappe en cours, tout en propageant le « aléatoire »).
@@ -35,7 +42,7 @@ function onInput(e) {
       <button class="dice" title="Aléatoire" @click="emit('random')">
         <HugeiconsIcon :icon="ShuffleIcon" :size="18" color="currentColor" />
       </button>
-      <button class="dice" title="Pipette (écran)" aria-label="Pipette écran" @click="emit('pick')">
+      <button v-if="canPick" class="dice" title="Pipette" aria-label="Pipette" @click="doPick">
         <HugeiconsIcon :icon="PipetteIcon" :size="18" color="currentColor" />
       </button>
     </div>

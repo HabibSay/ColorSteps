@@ -5,7 +5,6 @@ import ControlsPanel from './ControlsPanel.vue'
 import GradientPoster from './GradientPoster.vue'
 import CopyToast from './CopyToast.vue'
 import ShortcutsHelp from './ShortcutsHelp.vue'
-import ScreenPicker from './ScreenPicker.vue'
 import { interpolateColors, formatColor, randomHex, harmonize } from '../utils/color'
 import { resolveShortcut } from '../composables/shortcuts'
 
@@ -23,8 +22,6 @@ const mode = ref('oklab')
 const easing = ref('linear')
 const format = ref('hex')
 const harmony = ref('complementary')
-const picking = ref(false)
-const pickTarget = ref('color1')
 let _toastTimer = null
 
 const colors = computed(() => interpolateColors(color1.value, color2.value, steps.value, { mode: mode.value, easing: easing.value }))
@@ -35,14 +32,6 @@ function applyHarmony() {
   if (s.length) color2.value = s[0]
 }
 function useSuggestion(hex) { color2.value = hex }
-
-function startPick(field) { pickTarget.value = field; picking.value = true }
-function onPicked(hex) {
-  if (pickTarget.value === 'color2') color2.value = hex
-  else color1.value = hex
-  picking.value = false
-}
-function onPickCancel() { picking.value = false }
 
 function showToast(text) {
   toastText.value = text
@@ -94,7 +83,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
           v-model:color1="color1" v-model:color2="color2" v-model:steps="steps"
           v-model:mode="mode" v-model:easing="easing" v-model:format="format"
           v-model:harmony="harmony" :suggestions="suggestions"
-          @apply-harmony="applyHarmony" @use-suggestion="useSuggestion" @pick="startPick"
+          @apply-harmony="applyHarmony" @use-suggestion="useSuggestion"
           :min="min" :max="max" @random="onRandom" />
       </div>
 
@@ -103,7 +92,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
 
     <CopyToast :text="toastText" :visible="toastVisible" />
     <ShortcutsHelp :open="helpOpen" @close="helpOpen = false" />
-    <ScreenPicker v-if="picking" @picked="onPicked" @cancel="onPickCancel" />
   </div>
 </template>
 

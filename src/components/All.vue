@@ -87,8 +87,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
 
 <style scoped>
 .app { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
-.app-grid { flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr; min-height: 0; min-width: 0; }
-.controls-wrap { min-width: 0; }
+.app-grid { flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr; min-height: 0; min-width: 0; overflow: hidden; }
+.controls-wrap { min-width: 0; min-height: 0; }
 .app-grid.collapsed { grid-template-columns: 1fr; }
 .app-grid.collapsed .controls-wrap { display: none; }
 

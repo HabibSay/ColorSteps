@@ -12,6 +12,7 @@ describe('shortcuts', () => {
     expect(resolveShortcut('ArrowLeft')).toBe('prev')
     expect(resolveShortcut('Enter')).toBe('open')
     expect(resolveShortcut('Escape')).toBe('close')
+    expect(resolveShortcut('?')).toBe('help')
     expect(resolveShortcut('x')).toBe(null)
   })
 })

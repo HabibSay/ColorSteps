@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import TitleBar from './TitleBar.vue'
 import ControlsPanel from './ControlsPanel.vue'
 import GradientPoster from './GradientPoster.vue'
 import CopyToast from './CopyToast.vue'
+import ShortcutsHelp from './ShortcutsHelp.vue'
 import { interpolateColors, colorName as toHex, randomHex } from '../utils/color'
 import { resolveShortcut } from '../composables/shortcuts'
 
@@ -14,6 +16,8 @@ const color2 = ref('#FF42B3')
 const active = ref(null)
 const toastHex = ref('')
 const toastVisible = ref(false)
+const controlsOpen = ref(true)
+const helpOpen = ref(false)
 let _toastTimer = null
 
 const colors = computed(() => interpolateColors(color1.value, color2.value, steps.value))
@@ -42,12 +46,14 @@ function onKey(e) {
   if (tag === 'INPUT' && e.key !== 'Escape') return
   const action = resolveShortcut(e.key)
   if (!action) return
+  if (helpOpen.value && action !== 'help' && action !== 'close') return
   switch (action) {
+    case 'help': helpOpen.value = !helpOpen.value; break
     case 'next': active.value = Math.min((active.value ?? -1) + 1, colors.value.length - 1); break
     case 'prev': active.value = Math.max((active.value ?? 1) - 1, 0); break
     case 'open':
     case 'copy': copyIndex(active.value); break
-    case 'close': active.value = null; break
+    case 'close': if (helpOpen.value) helpOpen.value = false; else active.value = null; break
   }
 }
 
@@ -57,20 +63,39 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
 </script>
 
 <template>
-  <div class="app-grid">
-    <ControlsPanel
-      v-model:color1="color1" v-model:color2="color2" v-model:steps="steps"
-      :min="min" :max="max" @random="onRandom" />
+  <div class="app">
+    <TitleBar @toggle-controls="controlsOpen = !controlsOpen" @help="helpOpen = !helpOpen" />
 
-    <GradientPoster :colors="colors" :active-index="active" @select="selectBand" />
+    <div class="app-grid" :class="controlsOpen ? 'drawer-open' : 'collapsed'">
+      <div class="controls-wrap">
+        <ControlsPanel
+          v-model:color1="color1" v-model:color2="color2" v-model:steps="steps"
+          :min="min" :max="max" @random="onRandom" />
+      </div>
+
+      <GradientPoster :colors="colors" :active-index="active" @select="selectBand" />
+    </div>
 
     <CopyToast :hex="toastHex" :visible="toastVisible" />
+    <ShortcutsHelp :open="helpOpen" @close="helpOpen = false" />
   </div>
 </template>
 
 <style scoped>
-.app-grid {
-  flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr;
-  min-height: 0; min-width: 0;
+.app { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+.app-grid { flex: 1; display: grid; grid-template-columns: minmax(240px, 30%) 1fr; min-height: 0; min-width: 0; }
+.controls-wrap { min-width: 0; }
+.app-grid.collapsed { grid-template-columns: 1fr; }
+.app-grid.collapsed .controls-wrap { display: none; }
+
+@media (max-width: 820px) {
+  .app-grid { grid-template-columns: 1fr; }
+  .controls-wrap {
+    position: fixed; top: 40px; left: 0; bottom: 0; width: min(320px, 82%);
+    z-index: 30; background: var(--bg); border-right: 1px solid var(--border);
+    overflow: auto; transform: translateX(-100%); transition: transform var(--dur) var(--ease);
+  }
+  .app-grid.collapsed .controls-wrap { display: block; transform: translateX(-100%); }
+  .app-grid.drawer-open .controls-wrap { transform: translateX(0); }
 }
 </style>

@@ -1,18 +1,18 @@
 <script setup>
 import { computed } from 'vue'
-import { colorName, adjust } from '@/utils/color'
-const props = defineProps({ color: Array, index: Number, active: Boolean })
+import { formatColor, adjust } from '@/utils/color'
+const props = defineProps({ color: Array, index: Number, active: Boolean, format: { type: String, default: 'hex' } })
 const emit = defineEmits(['select'])
-const hex = computed(() => colorName(props.color))
+const text = computed(() => formatColor(props.color, props.format))
 const style = computed(() => ({ background: `rgb(${props.color})`, color: adjust(props.color) }))
 </script>
 
 <template>
   <div class="band" :class="{ active }" role="button" tabindex="0" :style="style"
-       :aria-label="'Copier ' + hex" :title="'Copier ' + hex"
+       :aria-label="'Copier ' + text" :title="'Copier ' + text"
        @click="emit('select', index)" @keydown.enter="emit('select', index)">
     <span class="band-no display">{{ String(index + 1).padStart(2, '0') }}</span>
-    <span class="band-hex display">{{ hex }}</span>
+    <span class="band-hex display">{{ text }}</span>
   </div>
 </template>
 

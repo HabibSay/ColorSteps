@@ -6,56 +6,96 @@ import {
   interpolateColors,
   brightness,
   adjust,
-  randomHex
+  randomHex,
+  parseColor,
+  formatColor,
+  EASINGS
 } from '../../src/utils/color'
 
-describe('utils/color', () => {
-  it('rgbObjectFromHex parse un hex valide', () => {
+describe('utils/color — basics', () => {
+  it('rgbObjectFromHex parses valid hex', () => {
     expect(rgbObjectFromHex('#0EBEFF')).toEqual({ r: 14, g: 190, b: 255 })
   })
-
-  it('rgbObjectFromHex retourne null sur hex invalide', () => {
-    expect(rgbObjectFromHex('not-a-color')).toBeNull()
+  it('rgbObjectFromHex returns null on invalid hex', () => {
+    expect(rgbObjectFromHex('nope')).toBeNull()
   })
-
-  it('rgbArrayFromHex renvoie [r,g,b]', () => {
-    expect(rgbArrayFromHex('#FF42B3')).toEqual([255, 66, 179])
-  })
-
-  it('colorName produit un hex majuscule #RRGGBB', () => {
+  it('colorName produces uppercase #RRGGBB', () => {
     expect(colorName([14, 190, 255])).toBe('#0EBEFF')
   })
-
   it('round-trip hex -> rgb -> hex', () => {
     const hex = '#1A2B3C'
     expect(colorName(rgbArrayFromHex(hex))).toBe(hex)
   })
-
-  it('interpolateColors génère le bon nombre de pas', () => {
-    const out = interpolateColors('#000000', '#FFFFFF', 5)
-    expect(out).toHaveLength(5)
-    expect(out[0]).toEqual([0, 0, 0])
-    expect(out[4]).toEqual([255, 255, 255])
-  })
-
-  it('interpolateColors milieu = valeur interpolée', () => {
-    const out = interpolateColors('#000000', '#FFFFFF', 3)
-    expect(out[1]).toEqual([128, 128, 128])
-  })
-
-  it('brightness extrêmes', () => {
+  it('brightness extremes', () => {
     expect(brightness('#FFFFFF')).toBe(255)
     expect(brightness('#000000')).toBe(0)
   })
-
-  it('adjust choisit le premier plan lisible', () => {
+  it('adjust picks readable foreground', () => {
     expect(adjust([255, 255, 255])).toBe('#000')
     expect(adjust([0, 0, 0])).toBe('#fff')
   })
+  it('randomHex returns valid #RRGGBB', () => {
+    for (let i = 0; i < 200; i++) expect(randomHex()).toMatch(/^#[0-9A-F]{6}$/)
+  })
+})
 
-  it('randomHex retourne un format #RRGGBB valide', () => {
-    for (let i = 0; i < 200; i++) {
-      expect(randomHex()).toMatch(/^#[0-9A-F]{6}$/)
+describe('utils/color — parseColor', () => {
+  it('accepts 3- and 6-digit hex', () => {
+    expect(parseColor('#0be')).toBe('#00BBEE')
+    expect(parseColor('#0EBEFF')).toBe('#0EBEFF')
+  })
+  it('accepts rgb() and hsl()', () => {
+    expect(parseColor('rgb(14, 190, 255)')).toBe('#0EBEFF')
+    expect(parseColor('hsl(0, 100%, 50%)')).toBe('#FF0000')
+    expect(parseColor('hsl(120, 100%, 50%)')).toBe('#00FF00')
+  })
+  it('rejects garbage', () => {
+    expect(parseColor('not-a-color')).toBeNull()
+  })
+})
+
+describe('utils/color — interpolateColors', () => {
+  it('produces exact endpoints in every mode', () => {
+    for (const mode of ['rgb', 'hsl', 'oklab']) {
+      const out = interpolateColors('#000000', '#FFFFFF', 5, { mode })
+      expect(out[0]).toEqual([0, 0, 0])
+      expect(out[4]).toEqual([255, 255, 255])
     }
+  })
+  it('rgb midpoint is linear', () => {
+    const out = interpolateColors('#000000', '#FFFFFF', 3, { mode: 'rgb' })
+    expect(out[1]).toEqual([128, 128, 128])
+  })
+  it('oklab midpoint differs from rgb (perceptual)', () => {
+    const ok = interpolateColors('#000000', '#FFFFFF', 3, { mode: 'oklab' })[1]
+    const rgb = interpolateColors('#000000', '#FFFFFF', 3, { mode: 'rgb' })[1]
+    expect(ok[0]).not.toEqual(rgb[0])
+  })
+  it('default mode is oklab', () => {
+    const d = interpolateColors('#000000', '#FFFFFF', 3)[1]
+    const ok = interpolateColors('#000000', '#FFFFFF', 3, { mode: 'oklab' })[1]
+    expect(d).toEqual(ok)
+  })
+})
+
+describe('utils/color — easing', () => {
+  it('all curves keep 0 and 1 fixed', () => {
+    for (const fn of Object.values(EASINGS)) {
+      expect(fn(0)).toBeCloseTo(0)
+      expect(fn(1)).toBeCloseTo(1)
+    }
+  })
+  it('ease-in is below linear mid, ease-out above', () => {
+    expect(EASINGS['ease-in'](0.5)).toBeLessThan(0.5)
+    expect(EASINGS['ease-out'](0.5)).toBeGreaterThan(0.5)
+  })
+})
+
+describe('utils/color — formatColor', () => {
+  it('formats hex/rgb/hsl', () => {
+    const c = [14, 190, 255]
+    expect(formatColor(c, 'hex')).toBe('#0EBEFF')
+    expect(formatColor(c, 'rgb')).toBe('rgb(14, 190, 255)')
+    expect(formatColor(c, 'hsl')).toMatch(/^hsl\(\d+, \d+%, \d+%\)$/)
   })
 })

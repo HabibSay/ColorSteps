@@ -1,11 +1,11 @@
 <script setup>
-defineProps({ hex: String, visible: Boolean })
+defineProps({ text: String, visible: Boolean })
 </script>
 
 <template>
   <Transition name="slide">
     <div v-if="visible" class="toast" role="status" aria-live="polite">
-      <strong class="hex">{{ hex }}</strong>
+      <strong class="hex">{{ text }}</strong>
       <span>Copié</span>
     </div>
   </Transition>

@@ -2,18 +2,24 @@
 import { ref, watch } from 'vue'
 import { HugeiconsIcon } from '@hugeicons/vue'
 import { ShuffleIcon } from '@hugeicons/core-free-icons'
+import { cssColorToHex } from '../utils/domColor'
 
 const props = defineProps({ modelValue: String, label: String })
 const emit = defineEmits(['update:modelValue', 'random'])
 const local = ref(props.modelValue)
 const invalid = ref(false)
-const isHex = (v) => /^#([0-9a-f]{6})$/i.test(v)
 
-watch(() => props.modelValue, (v) => { local.value = v })
+// Ne recouvre le texte que si la valeur parente diffère de ce qui est saisi
+// (évite d'écraser la frappe en cours, tout en propageant le « aléatoire »).
+watch(() => props.modelValue, (v) => {
+  if (cssColorToHex(local.value) !== v) local.value = v
+})
 function onInput(e) {
   const v = e.target.value
-  invalid.value = !isHex(v)
-  if (!invalid.value) emit('update:modelValue', v)
+  local.value = v
+  const hex = cssColorToHex(v)
+  invalid.value = !hex
+  if (hex) emit('update:modelValue', hex)
 }
 </script>
 
@@ -22,10 +28,10 @@ function onInput(e) {
     <span class="label">{{ label }}</span>
     <div class="row">
       <input class="swatch" type="color"
-             :value="isHex(modelValue) ? modelValue : '#000000'"
+             :value="(modelValue || '').toLowerCase()"
              @input="onInput($event)" :aria-label="label + ' color picker'">
-      <input class="hex" :class="{ invalid }" :value="local" maxlength="7"
-             @input="onInput($event)" spellcheck="false" :aria-label="label + ' hex'">
+      <input class="hex" :class="{ invalid }" :value="local" maxlength="18"
+             @input="onInput($event)" spellcheck="false" :aria-label="label + ' couleur'">
       <button class="dice" title="Aléatoire" @click="emit('random')">
         <HugeiconsIcon :icon="ShuffleIcon" :size="18" color="currentColor" />
       </button>

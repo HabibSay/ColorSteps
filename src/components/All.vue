@@ -5,7 +5,7 @@ import ControlsPanel from './ControlsPanel.vue'
 import GradientPoster from './GradientPoster.vue'
 import CopyToast from './CopyToast.vue'
 import ShortcutsHelp from './ShortcutsHelp.vue'
-import { interpolateColors, colorName as toHex, randomHex } from '../utils/color'
+import { interpolateColors, formatColor, randomHex } from '../utils/color'
 import { resolveShortcut } from '../composables/shortcuts'
 
 const min = 3
@@ -14,25 +14,28 @@ const steps = ref(10)
 const color1 = ref('#0EBEFF')
 const color2 = ref('#FF42B3')
 const active = ref(null)
-const toastHex = ref('')
+const toastText = ref('')
 const toastVisible = ref(false)
 const controlsOpen = ref(true)
 const helpOpen = ref(false)
+const mode = ref('oklab')
+const easing = ref('linear')
+const format = ref('hex')
 let _toastTimer = null
 
-const colors = computed(() => interpolateColors(color1.value, color2.value, steps.value))
+const colors = computed(() => interpolateColors(color1.value, color2.value, steps.value, { mode: mode.value, easing: easing.value }))
 
-function showToast(hex) {
-  toastHex.value = hex
+function showToast(text) {
+  toastText.value = text
   toastVisible.value = true
   clearTimeout(_toastTimer)
   _toastTimer = setTimeout(() => { toastVisible.value = false }, 2000)
 }
 function copyIndex(i) {
   if (i == null || !colors.value[i]) return
-  const hex = toHex(colors.value[i])
-  window.api.copyText(hex)
-  showToast(hex)
+  const value = formatColor(colors.value[i], format.value)
+  window.api.copyText(value)
+  showToast(value)
 }
 function onRandom(field) {
   const v = randomHex()
@@ -70,13 +73,14 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
       <div class="controls-wrap">
         <ControlsPanel
           v-model:color1="color1" v-model:color2="color2" v-model:steps="steps"
+          v-model:mode="mode" v-model:easing="easing" v-model:format="format"
           :min="min" :max="max" @random="onRandom" />
       </div>
 
-      <GradientPoster :colors="colors" :active-index="active" @select="selectBand" />
+      <GradientPoster :colors="colors" :active-index="active" :format="format" @select="selectBand" />
     </div>
 
-    <CopyToast :hex="toastHex" :visible="toastVisible" />
+    <CopyToast :text="toastText" :visible="toastVisible" />
     <ShortcutsHelp :open="helpOpen" @close="helpOpen = false" />
   </div>
 </template>

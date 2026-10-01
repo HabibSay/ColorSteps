@@ -9,18 +9,20 @@ defineProps({
 const emit = defineEmits([
   'update:color1', 'update:color2', 'update:steps',
   'update:mode', 'update:easing', 'update:format',
-  'update:harmony', 'apply-harmony', 'use-suggestion', 'random'
+  'update:harmony', 'apply-harmony', 'use-suggestion', 'random', 'pick'
 ])
 </script>
 
 <template>
   <section class="controls">
     <ColorInput label="De" :modelValue="color1"
-                @update:modelValue="emit('update:color1', $event)" @random="emit('random', 'color1')" />
+                @update:modelValue="emit('update:color1', $event)" @random="emit('random', 'color1')"
+                @pick="emit('pick', 'color1')" />
     <StepsSlider :modelValue="steps" :min="min" :max="max"
                  @update:modelValue="emit('update:steps', $event)" />
     <ColorInput label="Vers" :modelValue="color2"
-                @update:modelValue="emit('update:color2', $event)" @random="emit('random', 'color2')" />
+                @update:modelValue="emit('update:color2', $event)" @random="emit('random', 'color2')"
+                @pick="emit('pick', 'color2')" />
 
     <div class="options">
       <label class="field">

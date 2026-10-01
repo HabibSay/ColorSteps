@@ -8,5 +8,7 @@ contextBridge.exposeInMainWorld('api', {
   closeWindow: () => ipcRenderer.invoke('window:close'),
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   reloadWindow: () => ipcRenderer.invoke('window:reload'),
-  copyText: (text) => ipcRenderer.invoke('clipboard:write', String(text))
+  copyText: (text) => ipcRenderer.invoke('clipboard:write', String(text)),
+  captureScreen: () => ipcRenderer.invoke('picker:capture'),
+  closePicker: () => ipcRenderer.invoke('picker:close')
 })

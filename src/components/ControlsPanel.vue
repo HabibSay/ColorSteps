@@ -51,14 +51,7 @@ const emit = defineEmits([
 </template>
 
 <style scoped>
-.controls { display: flex; flex-direction: column; gap: 24px; padding: 32px 24px; height: 100%;
-  min-width: 0; overflow-x: hidden; overflow-y: auto; background: var(--bg);
-  scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.controls::-webkit-scrollbar { width: 10px; }
-.controls::-webkit-scrollbar-track { background: transparent; }
-.controls::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px;
-  border: 3px solid transparent; background-clip: content-box; }
-.controls::-webkit-scrollbar-thumb:hover { background: #3a3f4d; background-clip: content-box; }
+.controls { display: flex; flex-direction: column; gap: 24px; padding: 32px 24px; min-width: 0; }
 .options { display: flex; flex-direction: column; gap: 14px; padding-top: 8px;
   border-top: 1px solid var(--border); }
 .field { display: flex; flex-direction: column; gap: 6px; }

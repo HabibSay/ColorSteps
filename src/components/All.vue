@@ -93,8 +93,17 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
   min-height: 0; min-width: 0; overflow: hidden;
   transition: grid-template-columns var(--dur) var(--ease);
 }
-.controls-wrap { min-width: 0; min-height: 0; overflow: hidden; }
-.app-grid.collapsed { grid-template-columns: 0 1fr; }
+.controls-wrap {
+  min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  background: var(--bg);
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.controls-wrap::-webkit-scrollbar { width: 10px; }
+.controls-wrap::-webkit-scrollbar-track { background: transparent; }
+.controls-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px;
+  border: 3px solid transparent; background-clip: content-box; }
+.controls-wrap::-webkit-scrollbar-thumb:hover { background: #3a3f4d; background-clip: content-box; }
+.app-grid.collapsed { grid-template-columns: minmax(0, 0%) 1fr; }
 
 @media (max-width: 820px) {
   .app-grid, .app-grid.collapsed { grid-template-columns: 1fr; transition: none; }

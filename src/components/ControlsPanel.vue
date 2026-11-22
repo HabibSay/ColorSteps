@@ -9,7 +9,7 @@ defineProps({
 const emit = defineEmits([
   'update:color1', 'update:color2', 'update:steps',
   'update:mode', 'update:easing', 'update:format',
-  'update:harmony', 'apply-harmony', 'use-suggestion', 'random'
+  'update:harmony', 'apply-harmony', 'use-suggestion', 'random', 'open-export'
 ])
 </script>
 
@@ -68,6 +68,8 @@ const emit = defineEmits([
         </div>
       </div>
     </div>
+
+    <button class="export-btn" @click="emit('open-export')">Exporter…</button>
   </section>
 </template>
 
@@ -84,6 +86,9 @@ const emit = defineEmits([
 .chip { width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--border);
   cursor: pointer; padding: 0; }
 .chip:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+.export-btn { margin-top: auto; height: 44px; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--bg-elev); color: var(--fg); font: 700 15px 'Inter Variable', sans-serif; cursor: pointer; }
+.export-btn:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
 .sel { height: 40px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--border);
   background: var(--bg); color: var(--fg); font: 600 15px 'Inter Variable', sans-serif; cursor: pointer; }
 .sel:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,141,221,.35); outline: none; }

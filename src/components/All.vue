@@ -5,6 +5,7 @@ import ControlsPanel from './ControlsPanel.vue'
 import GradientPoster from './GradientPoster.vue'
 import CopyToast from './CopyToast.vue'
 import ShortcutsHelp from './ShortcutsHelp.vue'
+import ExportModal from './ExportModal.vue'
 import { interpolateColors, formatColor, randomHex, harmonize, applyOverrides, colorName } from '../utils/color'
 import { resolveShortcut } from '../composables/shortcuts'
 
@@ -24,6 +25,7 @@ const format = ref('hex')
 const harmony = ref('complementary')
 const overrides = ref({})
 const locked = ref({})
+const exportOpen = ref(false)
 let _toastTimer = null
 
 const baseColors = computed(() => interpolateColors(color1.value, color2.value, steps.value, { mode: mode.value, easing: easing.value }))
@@ -100,6 +102,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
           v-model:mode="mode" v-model:easing="easing" v-model:format="format"
           v-model:harmony="harmony" :suggestions="suggestions"
           @apply-harmony="applyHarmony" @use-suggestion="useSuggestion"
+          @open-export="exportOpen = true"
           :min="min" :max="max" @random="onRandom" />
       </div>
 
@@ -109,6 +112,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); clearTimeout(_
 
     <CopyToast :text="toastText" :visible="toastVisible" />
     <ShortcutsHelp :open="helpOpen" @close="helpOpen = false" />
+    <ExportModal :open="exportOpen" :colors="colors" :format="format"
+                 :meta="{ from: color1, to: color2, mode, easing }"
+                 @close="exportOpen = false" @copied="(k) => showToast('Copié · ' + k)" />
   </div>
 </template>
 

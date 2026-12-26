@@ -127,7 +127,7 @@
 <section class="app" aria-labelledby="app-title">
   <h2 id="app-title">{{t app-title}}</h2>
   <figure>
-    <img src="{{root}}images/application.png" width="1920" height="1360" loading="lazy" alt="{{t app-image}}">
+    <img src="{{root}}images/application-{{lang}}.png" width="1920" height="1360" loading="lazy" alt="{{t app-image}}">
     <figcaption>{{icon lock}}{{t app-caption}}</figcaption>
   </figure>
   <dl>
@@ -183,11 +183,18 @@
 </main>
 
 <footer>
-  <p>{{t footer}}</p>
+  <div>
+    <p>{{t developed-by}}</p>
+    <address>
+      <a href="https://github.com/HabibSay">{{icon github}}github.com/HabibSay</a>
+      <a href="mailto:habibsayegh7@gmail.com">{{icon mail}}habibsayegh7@gmail.com</a>
+    </address>
+  </div>
   <nav aria-label="{{t project}}">
     <a href="https://github.com/HabibSay/ColorSteps/blob/main/CHANGELOG.md">{{t changelog}}</a>
     <a href="https://github.com/HabibSay/ColorSteps/blob/main/LICENSE">{{t license}}</a>
   </nav>
+  <p>© 2024–2026 HabibSay. {{t footer}}</p>
 </footer>
 
 <input type="color" id="picker" tabindex="-1" aria-hidden="true">

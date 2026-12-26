@@ -9,3 +9,4 @@ pub mod history;
 pub mod palette;
 pub mod picker;
 pub mod session;
+pub mod ui;

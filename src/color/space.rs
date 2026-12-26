@@ -61,6 +61,45 @@ impl From<Hsl> for Rgb {
     }
 }
 
+/// Teinte en degrés, saturation et valeur entre 0 et 1 : les axes du nuancier.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hsv {
+    pub h: f64,
+    pub s: f64,
+    pub v: f64,
+}
+
+impl Hsv {
+    /// Position d'une couleur dans le nuancier. Un gris n'a pas de teinte et
+    /// le noir pas de saturation : on garde alors celles d'`before`, pour que
+    /// le curseur ne saute pas pendant un glissement.
+    pub fn following(color: Rgb, before: Hsv) -> Self {
+        let [r, g, b] = [color.r, color.g, color.b].map(|c| f64::from(c) / 255.);
+        let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+        let h = if max == min {
+            before.h
+        } else {
+            Hsl::from(color).h
+        };
+        let s = if max == 0. {
+            before.s
+        } else {
+            (max - min) / max
+        };
+        Self { h, s, v: max }
+    }
+}
+
+impl From<Hsv> for Rgb {
+    fn from(Hsv { h, s, v }: Hsv) -> Self {
+        let channel = |n: f64| {
+            let k = (n + h / 60.).rem_euclid(6.);
+            v - v * s * k.min(4. - k).clamp(0., 1.)
+        };
+        Rgb::from_unit(channel(5.), channel(3.), channel(1.))
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Oklab {
     pub l: f64,
@@ -178,6 +217,23 @@ mod tests {
                 color.hex()
             );
         }
+    }
+
+    #[test]
+    fn hsv_round_trips_and_keeps_what_grey_and_black_lack() {
+        let before = Hsv {
+            h: 210.,
+            s: 0.4,
+            v: 1.,
+        };
+        for color in grid() {
+            let hsv = Hsv::following(color, before);
+            assert_eq!(Rgb::from(hsv), color, "{}", color.hex());
+        }
+        let grey = Hsv::following(Rgb::new(90, 90, 90), before);
+        assert_eq!((grey.h, grey.s), (210., 0.));
+        let black = Hsv::following(Rgb::BLACK, before);
+        assert_eq!(black, Hsv { v: 0., ..before });
     }
 
     #[test]

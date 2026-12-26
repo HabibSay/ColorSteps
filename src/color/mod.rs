@@ -6,6 +6,7 @@ mod space;
 
 pub use harmony::Harmony;
 pub use mix::{Easing, Mode, mix};
+pub use space::Hsv;
 
 use serde::{Deserialize, Serialize};
 use space::{Hsl, Oklch, linear};

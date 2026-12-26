@@ -92,11 +92,11 @@ Rules: editing the first or last step changes `from` / `to`. A lock stores its p
 **Files:** Create `src/main.rs`, `src/ui/{mod,workspace,theme,assets,title_bar,controls,color_field,curve,ramp,export_dialog,help_dialog,toast}.rs`, `assets/`, `tests/ui.rs`.
 
 - `Workspace` owns the `Palette`, `Format`, `History` and session saving; children emit events and never edit state directly.
-- Title bar: panel toggle, name, undo, redo, help, window buttons. Panel (300 px): two colour fields (swatch picker, text, random, screen picker), swap, step slider, mode / format buttons, easing tiles with a drawn curve, one harmony row per scheme with clickable swatches, export button pinned at the bottom. Under 820 px the panel overlays the ramp.
+- Title bar: panel toggle, name, undo, redo, help, window buttons. Panel (300 px): two colour fields (swatch picker, text, random, screen picker), swap, step slider, mode / format buttons, easing tiles with a drawn curve, one harmony row per scheme with clickable swatches, export button pinned at the bottom. It stays beside the ramp at every size: overlaid, it would hide the codes.
 - Ramp: one row per step with number, code, contrast ratio and grade, lock state; hover shows edit and lock. Click selects and copies. Colours ease over 220 ms unless reduced motion is on.
 - Keys: arrows select, Enter or `C` copy, `L` lock, `X` swap, `?` help, Escape closes or deselects, Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z and Ctrl+Y redo.
 - [ ] Headless tests in `tests/ui.rs`: clicking a row copies its code; `#zz` leaves the ramp unchanged and flags the field; typing `c` and `x` in a field types them; step slider keys change the row count; lock and undo work from the keyboard; export copy writes the shown text; panel toggles; clicking a harmony swatch sets the second colour.
-- [ ] Implement, pass, run under a virtual display, look at screenshots at 900×560, 760×500 and 1400×900, and with 3 and 17 steps. Commit.
+- [ ] Implement, pass, run under a virtual display, look at screenshots at 1000×720, 760×500 and 1400×900, and with 3 and 17 steps. Commit.
 
 ### Task 7: Build, packages and docs
 

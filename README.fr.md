@@ -29,7 +29,8 @@
   voisines suivent.
 - **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
   harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
-- **Sept exports de code**, et l'image en PNG.
+- **Sept exports de code**, et des fichiers pour Photoshop, Illustrator, Figma
+  et Sketch.
 - **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
 - **Toujours à jour** : une nouvelle version s'installe depuis l'application.
 
@@ -85,8 +86,8 @@ alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
 
 ### Exporter
 
-CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON, SVG et PNG. Par exemple,
-cinq étapes pour Tailwind 4 :
+CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON et SVG, prêts à copier.
+Par exemple, cinq étapes pour Tailwind 4 :
 
 ```css
 @theme {
@@ -99,6 +100,16 @@ cinq étapes pour Tailwind 4 :
 ```
 
 ![La fenêtre d'export et ses formats](docs/captures/fr/export.png)
+
+« Enregistrer sous » écrit un fichier pour votre logiciel de dessin, sans plugin à
+installer :
+
+| Fichier | Comment s'en servir |
+| --- | --- |
+| Nuancier Adobe (`.ase`) | Chargez-le depuis le menu du panneau Nuancier dans Photoshop, Illustrator ou InDesign. |
+| Variables Figma (`.json`) | Créez une collection dans la vue des variables et déposez-y le fichier. Pour changer le dégradé plus tard : clic droit sur le mode, puis « Import mode ». Figma ne propose pas cet import dans son offre gratuite : prenez-y le document Sketch. |
+| Document Sketch (`.sketch`) | Ouvrez-le dans Sketch, ou importez-le dans Figma. Les bandes sont sur la page et, dans Sketch, les couleurs sont des variables. |
+| Image (`.png`) | Les bandes en 1200 × 630. |
 
 ### Raccourcis
 
@@ -117,7 +128,7 @@ cinq étapes pour Tailwind 4 :
 - La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
   configuration de l'utilisateur : `%APPDATA%`, `~/Library/Application Support`
   ou `~/.config`.
-- Sous Linux, la pipette et l'enregistrement du PNG passent par les portails XDG
+- Sous Linux, la pipette et la fenêtre d'enregistrement passent par les portails XDG
   (`xdg-desktop-portal`), présents sur les bureaux courants.
 
 ## Soutenir le projet
@@ -156,7 +167,8 @@ src/
   color/      couleurs, interpolation, harmonies
   palette.rs  étapes et verrous
   history.rs  annuler et rétablir
-  export.rs   formats d'export
+  export.rs   exports de code et image
+  files.rs    fichiers pour les logiciels de dessin
   session.rs  dernière session
   picker/     pipette : une implémentation par système
   update/     mise à jour depuis les versions publiées

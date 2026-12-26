@@ -29,7 +29,7 @@
 - **Colors from anywhere**: color picker, eyedropper for the whole screen,
   random, harmonies, or CSS input (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`,
   names).
-- **Seven code exports**, and the image as PNG.
+- **Seven code exports**, and files for Photoshop, Illustrator, Figma and Sketch.
 - **Nothing gets lost**: undo, redo, and your last session when you come back.
 - **Always up to date**: new versions install from within the app.
 
@@ -85,8 +85,8 @@ changes.
 
 ### Export
 
-CSS, CSS variables, Tailwind 4, Tailwind 3, SCSS, JSON, SVG and PNG. For
-example, five steps for Tailwind 4:
+CSS, CSS variables, Tailwind 4, Tailwind 3, SCSS, JSON and SVG, ready to copy.
+For example, five steps for Tailwind 4:
 
 ```css
 @theme {
@@ -99,6 +99,15 @@ example, five steps for Tailwind 4:
 ```
 
 ![The export window and its formats](docs/captures/en/export.png)
+
+“Save as” writes a file for your design app, with no plugin to install:
+
+| File | How to use it |
+| --- | --- |
+| Adobe swatches (`.ase`) | Load it from the menu of the Swatches panel in Photoshop, Illustrator or InDesign. |
+| Figma variables (`.json`) | Create a collection in the Variables view and drop the file on it. To change the gradient later, right-click the mode, then “Import mode”. Figma doesn't offer this import on its free plan: use the Sketch document there. |
+| Sketch document (`.sketch`) | Open it in Sketch, or import it into Figma. The bands are on the page, and in Sketch the colors are Color Variables. |
+| Image (`.png`) | The bands at 1200 × 630. |
 
 ### Shortcuts
 
@@ -116,7 +125,7 @@ example, five steps for Tailwind 4:
 
 - The session is saved in `ColorSteps/session.json`, in the user's configuration
   folder: `%APPDATA%`, `~/Library/Application Support` or `~/.config`.
-- On Linux, the eyedropper and the PNG export go through XDG portals
+- On Linux, the eyedropper and the save window go through XDG portals
   (`xdg-desktop-portal`), which common desktops provide.
 
 <!-- L'application 1.0.0 ouvre cette ancre. -->
@@ -156,7 +165,8 @@ src/
   color/      colors, interpolation, harmonies
   palette.rs  steps and locks
   history.rs  undo and redo
-  export.rs   export formats
+  export.rs   code exports and the image
+  files.rs    files for design apps
   session.rs  last session
   picker/     eyedropper: one implementation per system
   update/     updates from the published versions

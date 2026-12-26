@@ -22,10 +22,47 @@ await load(readFileSync(wasm));
 const release = JSON.parse(readFileSync(0, "utf8"));
 const reply = ask(start);
 
+const home = "https://habibsay.github.io/ColorSteps/";
+
+/** L'application, décrite pour les moteurs de recherche. Une note n'y a sa place que si elle est vraie. */
+const about = ({ path, live, page }, version) => ({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "ColorSteps",
+  description: page.description,
+  url: home + path,
+  image: `${home}images/share-${live.lang}.png`,
+  screenshot: `${home}images/application-${live.lang}.png`,
+  applicationCategory: "DesignApplication",
+  operatingSystem: "Windows, macOS, Linux",
+  softwareVersion: version,
+  downloadUrl: `${home}${path}#download`,
+  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+  license: "https://github.com/HabibSay/ColorSteps/blob/main/LICENSE",
+  author: { "@type": "Person", name: "HabibSay", url: "https://github.com/HabibSay" },
+  sameAs: "https://github.com/HabibSay/ColorSteps",
+});
+
+/** Le plan du site : chaque page, avec ses traductions. */
+const sitemap = (languages) => {
+  const links = languages.map(({ path, live }) =>
+    `    <xhtml:link rel="alternate" hreflang="${live.lang}" href="${home}${path}"/>`);
+  const pages = languages.map(({ path }) =>
+    `  <url>\n    <loc>${home}${path}</loc>\n${links.join("\n")}\n  </url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${pages.join("\n")}
+</urlset>
+`;
+};
+
 /** La page dans une langue. `root` mène de son adresse à la racine du site. */
 function render({ live, page: texts, ...language }) {
+  const version = release.tag_name.replace(/^v/, "");
   const parts = {
     ...language,
+    otherLocale: { en, fr }[language.other].locale,
+    about: JSON.stringify(about({ ...language, live, page: texts }, version)),
     lang: live.lang,
     root: language.path && "../",
     icons: read("icons.svg"),
@@ -36,7 +73,7 @@ function render({ live, page: texts, ...language }) {
     bands: bands(reply.steps, live),
     code: code(reply.exports, start.export),
     state: JSON.stringify({ ...start, palette: reply.palette, live }),
-    version: release.tag_name.replace(/^v/, ""),
+    version,
   };
   for (const [mode, colors] of Object.entries(reply.modes)) parts[`strip-${mode}`] = strip(colors);
   for (const system of ["windows", "mac", "linux"]) {
@@ -74,6 +111,7 @@ for (const language of [en, fr]) {
   mkdirSync(site(`dist/${language.path}`), { recursive: true });
   writeFileSync(site(`dist/${language.path}index.html`), render(language));
 }
+writeFileSync(site("dist/sitemap.xml"), sitemap([en, fr]));
 for (const file of ["style.css", "main.js", "engine.js", "views.js", "fonts", "images"]) {
   cpSync(site(file), site(`dist/${file}`), { recursive: true });
 }

@@ -40,6 +40,13 @@ test("un contraste n'est jamais arrondi vers le haut", () => {
   assert.match(ratio(7, "en"), /7\.0:1.*AAA</);
 });
 
+test("le titre et la description tiennent dans un résultat de recherche", () => {
+  for (const { page } of [en, fr]) {
+    assert.ok(page.title.length <= 65, page.title);
+    assert.ok(page.description.length <= 155, page.description);
+  }
+});
+
 test("les deux langues disent la même chose", () => {
   for (const part of ["page", "live"]) {
     assert.deepEqual(Object.keys(en[part]), Object.keys(fr[part]));

@@ -14,7 +14,7 @@
 
 - Steps: 3 to 17, default 10. Default colours `#0EBEFF` and `#FF42B3`, default mode OKLab, linear easing, hex format.
 - Tokens: bg `#16181F`, elevated `#1F222C`, fg `#F4F5F7`, muted `#9AA0AE`, border `#2A2E3A`, accent `#4C8DDD`, success `#2ECC71`, danger `#C91F37`; radii 6 / 12 / 20.
-- Window 900×560, minimum 760×500. Fonts Archivo (display) and Inter (UI), embedded.
+- Window 1000×720, minimum 760×500. Fonts Archivo (display) and Inter (UI), embedded.
 - UI text is French. No network access at runtime.
 - Pure modules do not import `gpui_kit`.
 - Must compile for Windows, macOS and Linux; `cargo clippy --all-targets -- -D warnings` clean.

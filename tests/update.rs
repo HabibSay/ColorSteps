@@ -204,8 +204,9 @@ fn the_published_package_replaces_a_copy() {
         assert_eq!(update.version.to_string(), version);
         let mut percents = Vec::new();
         let file = updates.download(&update, |percent| percents.push(percent));
+        let file = file.unwrap();
         assert!(percents.is_sorted() && percents.last() == Some(&100));
-        updates.install(&file.unwrap()).unwrap()
+        updates.install(&file).unwrap()
     };
     check(install, folder.path(), &version);
 }

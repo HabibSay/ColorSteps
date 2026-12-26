@@ -15,7 +15,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use ureq::{
     Agent,
@@ -52,7 +52,7 @@ impl Updates {
         Some(Self::new(FEED, current, Package::of_this_copy()?, folder))
     }
 
-    /// `folder` reçoit les téléchargements ; il est vidé avant chacun.
+    /// `folder` reçoit les téléchargements ; les précédents sont effacés.
     pub fn new(
         feed: impl Into<String>,
         current: Version,
@@ -110,9 +110,13 @@ impl Updates {
     /// nouveau pourcentage.
     pub fn download(&self, update: &Update, mut progress: impl FnMut(u8)) -> Result<PathBuf> {
         _ = fs::remove_dir_all(&self.folder);
-        fs::create_dir_all(&self.folder)?;
+        // Un dossier neuf : Windows garde le fichier d'un installateur encore
+        // ouvert, qu'on ne peut alors ni effacer ni réécrire.
+        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let folder = self.folder.join(now.to_string());
+        fs::create_dir_all(&folder)?;
         let name = Path::new(&update.name).file_name().context("nom vide")?;
-        let path = self.folder.join(name);
+        let path = folder.join(name);
 
         let mut response = agent().get(&update.url).call()?;
         // Un octet de trop suffit à refuser un fichier plus long que prévu.

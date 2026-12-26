@@ -13,6 +13,15 @@ on:
       - 'src/palette.rs'
       - 'assets/icon.svg'
       - '.github/workflows/site.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'src/color/**'
+      - 'src/export.rs'
+      - 'src/palette.rs'
+      - 'assets/icon.svg'
+      - '.github/workflows/site.yml'
   release:
     types: [published]
   # Bouton « Run workflow » : remet en ligne le site.

@@ -1,0 +1,33 @@
+name: Report a problem
+description: Something doesn't work as it should. En français ou en anglais.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. English or French, as you prefer.
+        For a security problem, [write by email](https://github.com/HabibSay/ColorSteps#license) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What you did, what you saw, and what you expected. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - App on Windows
+        - App on macOS (Apple chip)
+        - App on macOS (Intel)
+        - App on Linux
+        - Website
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the app, the ⓘ button at the top shows it. For the website, name your browser.

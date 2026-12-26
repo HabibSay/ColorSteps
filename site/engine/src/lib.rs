@@ -143,7 +143,7 @@ pub unsafe extern "C" fn release(reply: *mut u8, len: usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::answer;
+    use super::{Export, answer};
     use serde_json::{Value, json};
 
     fn ask(request: Value) -> Option<Value> {
@@ -164,7 +164,10 @@ mod tests {
         assert_eq!(reply["steps"][2]["color"], "#BC91D9");
         assert_eq!(reply["modes"]["oklab"][2], "#BC91D9");
         assert_ne!(reply["modes"]["rgb"][2], "#BC91D9");
-        assert_eq!(reply["exports"].as_array().unwrap().len(), 7);
+        assert_eq!(
+            reply["exports"].as_array().unwrap().len(),
+            Export::ALL.len()
+        );
     }
 
     #[test]

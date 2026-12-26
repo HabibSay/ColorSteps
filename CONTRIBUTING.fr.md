@@ -35,8 +35,6 @@ et décide de ce qui y entre.
 
 Quelques règles valent pour tous les changements :
 
-- aucun compte, et tout marche hors ligne : l'application ne va en ligne que pour se
-  mettre à jour ;
 - les mêmes fonctions sous Windows, macOS et Linux ;
 - chaque texte en français et en anglais, avec des mots simples ;
 - une interface calme, pour que les couleurs ressortent.

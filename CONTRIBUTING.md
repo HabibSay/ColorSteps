@@ -32,7 +32,6 @@ in.
 
 A few things hold for every change:
 
-- no account, and everything works offline: the app only goes online to update;
 - the same features on Windows, macOS and Linux;
 - every text in English and in French, in plain words;
 - a calm interface, so that the colors are what stands out.

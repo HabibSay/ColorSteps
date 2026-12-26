@@ -1,15 +1,16 @@
 name: Release
 
+# Bouton « Run workflow » : prépare un brouillon pour la version de Cargo.toml.
+# L'étiquette est créée au moment où l'on publie le brouillon.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 jobs:
   package:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/package.yml
 
-  publish:
+  draft:
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -23,6 +24,10 @@ jobs:
           merge-multiple: true
 
       - name: Draft the GitHub release
-        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --generate-notes
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          awk -v title="## [$version]" 'index($0, title) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "v$version" dist/* --draft --target "$GITHUB_SHA" --title "ColorSteps $version" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

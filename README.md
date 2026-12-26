@@ -34,9 +34,7 @@ L'application fonctionne sans compte et sans réseau.
 ## Installer
 
 Les paquets sont sur la page
-[Releases](https://github.com/HabibSay/ColorSteps/releases). La première
-version, 1.0.0, est en préparation : d'ici là, il faut
-[compiler l'application](#développer).
+[Releases](https://github.com/HabibSay/ColorSteps/releases).
 
 | Système | Fichier |
 | --- | --- |
@@ -160,15 +158,11 @@ touche à leur fabrication.
 
 ### Publier une version
 
-Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md), puis
-pousser l'étiquette :
-
-```sh
-git tag v1.0.0 && git push origin v1.0.0
-```
-
-GitHub prépare un brouillon de version avec tous les paquets, à relire puis
-publier.
+1. Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md) et
+   fusionner dans `main`.
+2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
+   avec tous les paquets et la page du journal.
+3. Relire le brouillon et le publier, ce qui crée l'étiquette.
 
 ## Licence
 

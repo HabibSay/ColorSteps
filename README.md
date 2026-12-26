@@ -39,7 +39,9 @@ no account and works offline.
 ## Install
 
 Packages are on the
-[Releases](https://github.com/HabibSay/ColorSteps/releases) page.
+[Releases](https://github.com/HabibSay/ColorSteps/releases) page. This README
+follows the code, which can be ahead of them: the [changelog](CHANGELOG.md) says
+what each version brings.
 
 | System | File |
 | --- | --- |
@@ -202,8 +204,9 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-On GitHub, “Site” publishes it on every change to `main` and on every new
-version, whose download links it uses.
+The online site is the one of the last published version, so it never announces
+what isn't out yet. On GitHub, “Site” puts it online when a version is published.
+To publish a change sooner, run “Site” in the Actions tab and type `main`.
 
 ### Publish a version
 
@@ -215,7 +218,12 @@ version, whose download links it uses.
    offer the update: they find their file by the end of its name
    (`_x64-setup.exe`, `_aarch64.dmg`…), so keep those.
 
-Running “Release” again on a published version only adds the files it lacks.
+A draft can wait as long as needed, invisible to users, and several versions can
+wait side by side. Run “Release” after each merge, before merging the next
+version, and publish the drafts in order.
+
+“Release” refuses to run if a draft of the same version is waiting. On a published
+version, it only adds the files it lacks.
 
 ## License
 

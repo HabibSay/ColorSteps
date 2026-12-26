@@ -40,7 +40,9 @@ Elle fonctionne sans compte et hors ligne.
 ## Installer
 
 Les paquets sont sur la page
-[Releases](https://github.com/HabibSay/ColorSteps/releases).
+[Releases](https://github.com/HabibSay/ColorSteps/releases). Ce README suit le
+code, qui peut avoir de l'avance : le [journal](CHANGELOG.md) dit ce qu'apporte
+chaque version.
 
 | Système | Fichier |
 | --- | --- |
@@ -205,8 +207,10 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-Sur GitHub, « Site » le publie à chaque changement dans `main` et à chaque
-nouvelle version, dont il reprend les liens de téléchargement.
+Le site en ligne est celui de la dernière version publiée : il n'annonce donc
+jamais ce qui n'est pas encore sorti. Sur GitHub, « Site » le met en ligne à la
+publication d'une version. Pour montrer un changement plus tôt, lancer « Site »
+dans l'onglet Actions et taper `main`.
 
 ### Publier une version
 
@@ -218,8 +222,13 @@ nouvelle version, dont il reprend les liens de téléchargement.
    installées proposent alors la mise à jour : elles cherchent leur fichier à la
    fin de son nom (`_x64-setup.exe`, `_aarch64.dmg`…), à ne pas changer.
 
-Relancer « Release » sur une version déjà publiée lui ajoute seulement les
-fichiers qui lui manquent.
+Un brouillon peut attendre aussi longtemps qu'on veut, invisible du public, et
+plusieurs versions peuvent attendre côte à côte. Lancer « Release » après chaque
+fusion, avant de fusionner la version suivante, et publier les brouillons dans
+l'ordre.
+
+« Release » refuse de démarrer si un brouillon de la même version attend déjà. Sur
+une version publiée, elle ajoute seulement les fichiers qui lui manquent.
 
 ## Licence
 

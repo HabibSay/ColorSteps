@@ -6,7 +6,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-26
+## [1.2.0] - not published yet
 
 ### Added
 - Files for design apps, under “Save as” in the export window: Adobe swatches

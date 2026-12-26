@@ -69,7 +69,8 @@ cargo packager --release    # résultat dans dist/
 ```
 
 Le workflow « Package installers », lancé à la main, dépose les installateurs en
-artefacts : `.exe` (installateur et portable), `.dmg`, `.deb` et `.AppImage`.
+artefacts : `.exe` (installateur et portable), `.dmg` (puces Apple seulement),
+`.deb` et `.AppImage`. Il tourne aussi quand on modifie ce qui fait les paquets.
 Pour publier, changer `version` dans `Cargo.toml`, puis pousser l'étiquette :
 
 ```

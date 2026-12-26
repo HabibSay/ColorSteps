@@ -8,6 +8,7 @@ icon_assets!(
     [
         ArrowDownUp,
         CircleQuestionMark,
+        Heart,
         ImageDown,
         Lock,
         LockOpen,

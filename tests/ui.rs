@@ -248,6 +248,16 @@ fn the_same_key_opens_and_closes_the_help(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_heart_opens_the_support_page(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.click("support", cx);
+    assert_eq!(
+        cx.opened_url().as_deref(),
+        Some("https://github.com/HabibSay/ColorSteps#soutenir-le-projet")
+    );
+}
+
+#[gpui_kit::test]
 fn letters_typed_in_a_field_are_not_shortcuts(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
     let before = bench.codes(cx);

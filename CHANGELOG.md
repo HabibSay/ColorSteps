@@ -19,6 +19,7 @@ The application is rewritten in Rust with GPUI. Electron, Vue and Node are gone.
 - Screen picker on the whole screen, through the system on macOS and Linux and
   with a built-in magnifier on Windows.
 - A new application icon.
+- A heart in the title bar that opens the ways to support the project.
 
 ### Changed
 - Bands are horizontal rows with large codes, and ease from one gradient to the

@@ -33,6 +33,8 @@ const FADE: Duration = Duration::from_millis(220);
 pub enum RampEvent {
     Copy(usize),
     ToggleLock(usize),
+    /// Ajouter la couleur à la palette, ou l'en retirer.
+    Keep(usize),
     Edit {
         index: usize,
         color: Rgb,
@@ -50,8 +52,10 @@ struct Fade {
 pub struct Ramp {
     steps: Vec<Step>,
     format: Format,
-    /// Largeur prise par le panneau, pour dimensionner les codes.
-    pub inset: f32,
+    /// Place prise par le panneau et la palette, pour dimensionner les codes.
+    pub inset: [f32; 2],
+    /// Couleurs de la palette, repérées sur leurs bandes.
+    kept: Vec<Rgb>,
     active: Option<usize>,
     editing: Option<usize>,
     editor: Entity<ColorField>,
@@ -94,7 +98,8 @@ impl Ramp {
         Self {
             steps,
             format,
-            inset: 0.,
+            inset: [0.; 2],
+            kept: Vec::new(),
             active: None,
             editing: None,
             editor,
@@ -135,6 +140,11 @@ impl Ramp {
             self.editor
                 .update(cx, |editor, cx| editor.show(color, window, cx));
         }
+        cx.notify();
+    }
+
+    pub fn set_kept(&mut self, kept: Vec<Rgb>, cx: &mut Context<Self>) {
+        self.kept = kept;
         cx.notify();
     }
 
@@ -275,8 +285,8 @@ impl Ramp {
             })
     }
 
-    /// Modifier et verrouiller : visibles au survol, sur la bande active, et en
-    /// permanence pour un cadenas fermé.
+    /// Ajouter à la palette, modifier et verrouiller : visibles au survol, sur la
+    /// bande active, et en permanence pour ce qui est fait.
     fn tools(
         &self,
         index: usize,
@@ -288,6 +298,7 @@ impl Ramp {
         let texts = texts(cx);
         let editing = self.editing == Some(index);
         let locked = kind == StepKind::Locked;
+        let kept = self.kept.contains(&self.steps[index].color);
         let style = ButtonCustomVariant::new(cx)
             .color(ink.opacity(0.))
             .foreground(ink)
@@ -318,6 +329,19 @@ impl Ramp {
         h_flex()
             .flex_none()
             .gap_1()
+            .child(
+                reveal(active || editing || kept).child(
+                    if kept {
+                        tool("keep", IconName::Check, texts.remove_from_palette)
+                    } else {
+                        tool("keep", IconName::Plus, texts.add_to_palette)
+                    }
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.stop_propagation();
+                        cx.emit(RampEvent::Keep(index));
+                    })),
+                ),
+            )
             .child(
                 reveal(active || editing).child(
                     Popover::new(("edit-popover", index))
@@ -373,8 +397,9 @@ impl Render for Ramp {
             .max()
             .unwrap_or_default();
         let sizes = Sizes::new(
-            f32::from(view.width) - margin - self.inset,
-            (f32::from(view.height - TITLE_BAR_HEIGHT) - margin) / self.steps.len() as f32,
+            f32::from(view.width) - margin - self.inset[0],
+            (f32::from(view.height - TITLE_BAR_HEIGHT) - margin - self.inset[1])
+                / self.steps.len() as f32,
             longest,
         );
         v_flex()
@@ -398,7 +423,7 @@ impl Sizes {
     fn new(width: f32, band: f32, longest: usize) -> Self {
         let contrast = width >= 420.;
         // Marges, numéro, outils, contraste et espaces entre eux.
-        let taken = if contrast { 256. } else { 156. };
+        let taken = if contrast { 280. } else { 180. };
         let by_width = (width - taken) / (longest as f32 * 0.68);
         Self {
             code: px(by_width.min(band * 0.5).clamp(12., 60.)),
@@ -444,7 +469,7 @@ mod tests {
 
     #[test]
     fn codes_fit_beside_the_panel_in_the_smallest_window() {
-        let sizes = Sizes::new(760. - 304., 466. / 17., "oklch(83.07% 0.2571 145.54)".len());
-        assert!(sizes.code >= px(12.) && sizes.code <= px(14.));
+        let sizes = Sizes::new(760. - 304., 414. / 17., "oklch(83.07% 0.2571 145.54)".len());
+        assert!(sizes.code >= px(12.) && sizes.code <= px(14.) && sizes.contrast);
     }
 }

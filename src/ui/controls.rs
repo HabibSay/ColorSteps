@@ -1,6 +1,6 @@
 //! Panneau de réglages.
 
-use super::{Swap, Workspace, curve::curve, swatch::swatch, texts, theme::Display};
+use super::{Save, Swap, Workspace, curve::curve, swatch::swatch, texts, theme::Display};
 use crate::color::{Easing, Format, Harmony, Mode};
 use gpui_kit::{
     App, Context, ElementId, IntoElement, ParentElement, SharedString, Styled, TestSupportExt,
@@ -66,13 +66,27 @@ impl Workspace {
                     .child(self.harmonies(cx)),
             )
             .child(
-                div().p_4().border_t_1().border_color(border).child(
-                    Button::new("export")
-                        .primary()
-                        .w_full()
-                        .label(texts.export)
-                        .on_click(cx.listener(|this, _, window, cx| this.export(window, cx))),
-                ),
+                h_flex()
+                    .p_4()
+                    .gap_2()
+                    .border_t_1()
+                    .border_color(border)
+                    .child(
+                        Button::new("save")
+                            .flex_1()
+                            .label(texts.save)
+                            .tooltip_with_action(texts.save_gradient, &Save, None)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.save_gradient(&Save, window, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new("export")
+                            .primary()
+                            .flex_1()
+                            .label(texts.export)
+                            .on_click(cx.listener(|this, _, window, cx| this.export(window, cx))),
+                    ),
             )
     }
 
@@ -185,17 +199,19 @@ fn section(title: &'static str, cx: &App) -> gpui_kit::Div {
 }
 
 /// Choix exclusif dont toutes les options sont visibles.
-pub(super) fn segmented<T, F, const N: usize>(
+pub(super) fn segmented<T, F, I>(
     id: &'static str,
-    options: [(T, &'static str); N],
+    options: I,
     selected: T,
     cx: &App,
     on_select: F,
-) -> impl IntoElement + use<T, F, N>
+) -> impl IntoElement + use<T, F, I>
 where
     T: Copy + PartialEq + 'static,
     F: Fn(&T, &mut Window, &mut App) + 'static,
+    I: IntoIterator<Item = (T, &'static str)>,
 {
+    let (values, labels): (Vec<T>, Vec<_>) = options.into_iter().unzip();
     let idle = cx.theme().muted_foreground;
     ToggleGroup::new(id)
         .single()
@@ -203,8 +219,8 @@ where
         .outline()
         .small()
         .w_full()
-        .children(options.map(|(value, label)| {
-            let checked = value == selected;
+        .children(labels.into_iter().zip(&values).map(|(label, value)| {
+            let checked = *value == selected;
             Toggle::new(SharedString::from(format!("{id}-{label}")))
                 .label(label)
                 .checked(checked)
@@ -212,7 +228,7 @@ where
                 .when(!checked, |this| this.text_color(idle))
         }))
         .on_click(move |checks, window, cx| {
-            if let Some(value) = pressed(&options.map(|(value, _)| value), checks) {
+            if let Some(value) = pressed(&values, checks) {
                 on_select(&value, window, cx);
             }
         })

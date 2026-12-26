@@ -7,7 +7,10 @@ icon_assets!(
     Extra,
     [
         ArrowDownUp,
+        ArrowLeft,
+        ArrowRight,
         CircleQuestionMark,
+        CopyPlus,
         FileDown,
         Github,
         Heart,
@@ -17,7 +20,11 @@ icon_assets!(
         Mail,
         Pencil,
         Pipette,
+        Plus,
+        Save,
         Shuffle,
+        SwatchBook,
+        Trash,
     ]
 );
 

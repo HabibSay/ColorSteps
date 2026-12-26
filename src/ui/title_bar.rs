@@ -1,16 +1,19 @@
 //! Barre de titre : panneau, annulation, aide et boutons de fenêtre.
 
-use super::{About, Help, Redo, Undo, Workspace, texts, theme::Display};
+use super::{
+    About, Help, MyColors, Redo, Undo, Workspace, library_dialog::Tab, texts, theme::Display,
+};
 use gpui_kit::{
-    Context, IntoElement, MouseButton, ParentElement, Styled,
+    Context, IntoElement, MouseButton, ParentElement, Styled, TestSupportExt,
     assets::IconName,
     component::{
-        Disableable, Sizable, TitleBar,
+        ActiveTheme, Disableable, Sizable, TitleBar,
         button::{Button, ButtonVariants},
         h_flex,
     },
     div,
     prelude::*,
+    px,
 };
 
 impl Workspace {
@@ -40,7 +43,27 @@ impl Workspace {
                             })
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_panel(cx))),
                         )
-                        .child(div().display().text_sm().child("ColorSteps")),
+                        .child(div().display().text_sm().child("ColorSteps"))
+                        .child(
+                            button("my-colors", IconName::SwatchBook)
+                                .ml_2()
+                                .label(texts.my_colors)
+                                .tooltip_with_action(texts.my_colors, &MyColors, None)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.my_colors(&MyColors, window, cx);
+                                })),
+                        )
+                        .children(self.entry_label(Tab::Gradients, cx).map(|name| {
+                            div()
+                                .id("open-gradient")
+                                .test_support()
+                                .aria_label(name.clone())
+                                .max_w(px(220.))
+                                .truncate()
+                                .text_sm()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(name)
+                        })),
                 )
                 .child(
                     group()

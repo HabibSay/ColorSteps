@@ -73,7 +73,8 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           lipo -archs target/release/colorsteps
-          hdiutil attach -nobrowse -mountpoint /tmp/colorsteps dist/*.dmg
+          # L'image demande d'accepter la licence.
+          yes | PAGER=cat hdiutil attach -nobrowse -mountpoint /tmp/colorsteps dist/*.dmg > /dev/null
           /tmp/colorsteps/ColorSteps.app/Contents/MacOS/colorsteps 2> launch.log & app=$!
           sleep 10
           screencapture -x launch.png || true

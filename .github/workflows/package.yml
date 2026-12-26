@@ -21,6 +21,8 @@ jobs:
             formats: nsis
           - os: macos-latest
             formats: dmg
+          - os: macos-26-intel
+            formats: dmg
           # La plus ancienne image disponible : les paquets exigent la glibc
           # de la machine qui les construit, ou une plus récente.
           - os: ubuntu-22.04
@@ -66,9 +68,29 @@ jobs:
         shell: bash
         run: cp target/release/colorsteps.exe dist/ColorSteps-portable.exe
 
+      # Ouvre l'application depuis l'image disque et garde une capture.
+      - name: Launch from the disk image
+        if: runner.os == 'macOS'
+        run: |
+          lipo -archs target/release/colorsteps
+          hdiutil attach -nobrowse -mountpoint /tmp/colorsteps dist/*.dmg
+          /tmp/colorsteps/ColorSteps.app/Contents/MacOS/colorsteps 2> launch.log & app=$!
+          sleep 10
+          screencapture -x launch.png || true
+          cat launch.log
+          kill "$app"
+          hdiutil detach -force /tmp/colorsteps
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'macOS' && !cancelled()
+        with:
+          name: launch-${{ runner.os }}-${{ runner.arch }}
+          path: launch.*
+          retention-days: 14
+
       - uses: actions/upload-artifact@v7
         with:
-          name: colorsteps-${{ runner.os }}
+          name: colorsteps-${{ runner.os }}-${{ runner.arch }}
           path: |
             dist/*.exe
             dist/*.dmg

@@ -1,7 +1,8 @@
 name: Release
 
 # Bouton « Run workflow » : prépare un brouillon pour la version de Cargo.toml.
-# L'étiquette est créée au moment où l'on publie le brouillon.
+# L'étiquette est créée au moment où l'on publie le brouillon. Si cette version
+# est déjà publiée, le bouton lui ajoute seulement les fichiers qui lui manquent.
 on:
   workflow_dispatch:
 
@@ -15,17 +16,33 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v8
         with:
+          pattern: colorsteps-*
           path: dist
           merge-multiple: true
 
-      - name: Draft the GitHub release
+      - name: Draft the GitHub release, or complete it
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          if git rev-parse -q --verify "refs/tags/v$version"; then
+            if ! git diff --quiet "v$version" HEAD -- src Cargo.toml Cargo.lock build.rs assets .cargo; then
+              echo "::error::L'application a changé depuis la version $version : il faut un nouveau numéro."
+              exit 1
+            fi
+            gh release view "v$version" --json assets --jq '.assets[].name' > published
+            for file in dist/*; do
+              grep -Fxq "$(basename "$file")" published || gh release upload "v$version" "$file"
+            done
+            gh workflow run site.yml --ref main
+            exit
+          fi
           awk -v title="## [$version]" 'index($0, title) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
           test -s notes.md
           gh release create "v$version" dist/* --draft --target "$GITHUB_SHA" --title "ColorSteps $version" --notes-file notes.md

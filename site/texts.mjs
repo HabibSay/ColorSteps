@@ -17,8 +17,9 @@ export const en = {
     demoFailed: "The demo didn’t start. Reload the page, or try the app.",
   },
   page: {
-    title: "ColorSteps: gradients in steps, ready to paste into your code",
-    description: "Free, open-source desktop app for Windows, macOS and Linux. Pick two colors and copy the steps in between. Try it on the page.",
+    title: "ColorSteps: color gradient generator for Windows, macOS and Linux",
+    description: "Free, open-source app. Pick two colors, get the steps in between, and copy them as HEX, CSS, Tailwind, SCSS or SVG. Try it on the page.",
+    "share-alt": "The ColorSteps logo and a gradient in nine steps, from yellow to raspberry, each with its HEX code.",
     skip: "Skip to downloads",
     navigation: "Main links",
     download: "Download",
@@ -119,8 +120,9 @@ export const fr = {
     demoFailed: "La démo n’a pas démarré. Rechargez la page, ou essayez l’application.",
   },
   page: {
-    title: "ColorSteps : des dégradés par étapes, prêts à coller dans le code",
-    description: "Application de bureau gratuite et libre pour Windows, macOS et Linux. Choisissez deux couleurs, copiez les étapes entre les deux. À essayer sur la page.",
+    title: "ColorSteps : générateur de dégradés pour Windows, macOS et Linux",
+    description: "Application gratuite et libre. Choisissez deux couleurs et copiez les étapes entre les deux en HEX, CSS, Tailwind, SCSS ou SVG. À essayer sur la page.",
+    "share-alt": "Le logo de ColorSteps et un dégradé en neuf étapes, du jaune au framboise, chacune avec son code HEX.",
     skip: "Aller aux téléchargements",
     navigation: "Liens principaux",
     download: "Télécharger",

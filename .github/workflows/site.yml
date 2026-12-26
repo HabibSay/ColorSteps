@@ -1,0 +1,81 @@
+name: Site
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'site/**'
+      - 'src/color/**'
+      - 'src/export.rs'
+      - 'src/palette.rs'
+      - 'assets/icon.svg'
+      - '.github/workflows/site.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  # Une nouvelle version change les liens. Son étiquette n'a pas le droit de
+  # publier le site : la construction repart donc depuis main.
+  refresh:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"
+
+  build:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: site/engine
+
+      - name: Engine
+        working-directory: site/engine
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+          cargo build --release --locked --target wasm32-unknown-unknown
+
+      - name: Pages
+        run: |
+          node --test site/site.test.mjs
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | node site/build.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site/dist
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

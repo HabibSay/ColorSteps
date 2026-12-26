@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://habibsay.github.io/ColorSteps/">Essayer en ligne</a> ·
   <a href="#installer">Installer</a> ·
   <a href="#utiliser">Utiliser</a> ·
   <a href="#développer">Développer</a> ·
@@ -143,6 +144,7 @@ src/
   picker/     pipette : une implémentation par système
   ui/         interface GPUI
 tests/ui.rs   l'interface pilotée au clavier et à la souris
+site/         le site et sa démo
 ```
 
 ### Paquets
@@ -155,6 +157,22 @@ cargo packager --release    # résultat dans dist/
 Sur GitHub, « CI » teste chaque changement sous les trois systèmes. « Package
 installers » construit tous les paquets : à la main, ou quand un changement
 touche à leur fabrication.
+
+### Site
+
+La démo du [site](https://habibsay.github.io/ColorSteps/) utilise le moteur de
+l'application, compilé en WebAssembly : `site/engine` reprend les fichiers de
+`src/` sans les copier. Pour l'écrire dans `site/dist` :
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml
+curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node site/build.mjs
+python3 -m http.server --directory site/dist
+```
+
+Sur GitHub, « Site » le publie à chaque changement dans `main` et à chaque
+nouvelle version, dont il reprend les liens de téléchargement.
 
 ### Publier une version
 

@@ -23,17 +23,10 @@ export const fit = (steps) =>
 
 export const bands = (steps, live) =>
   steps
-    .map((step, n) => {
-      const tools = step.end
-        ? ""
-        : `<button type="button" data-key="edit-${n}" data-edit="${n}" aria-label="${fill(live.edit, n + 1)}">${icon("pencil")}</button>
-      <button type="button" data-key="lock-${n}" data-lock="${n}" aria-label="${fill(live.lock, n + 1)}" aria-pressed="${step.locked}">${icon(step.locked ? "lock" : "lock-open")}</button>`;
-      return `<li style="${paint(step)}">
-      <button type="button" class="copy" data-key="copy-${n}" data-copy="${step.code}" aria-label="${fill(live.copy, step.code)}"><span>${n + 1}</span>${step.code}</button>
-      ${tools}
+    .map((step, n) => `<li style="${paint(step)}">
+      <button type="button" class="copy" data-copy="${step.code}" aria-label="${fill(live.copy, step.code)}"><span>${n + 1}</span>${step.code}</button>
       <span class="ratio">${ratio(step.contrast, live.lang)}</span>
-    </li>`;
-    })
+    </li>`)
     .join("\n");
 
 export const strip = (colors) =>
@@ -69,6 +62,13 @@ export function downloads(release, system, { page, live }) {
   if (!links.length) throw new Error(`La version ${release.tag_name} n'a rien pour ${system}`);
   return links.join("\n");
 }
+
+/** Laisse de côté les lignes `data-since` d'une version que tout le monde n'a pas encore. */
+export const announced = (page, version) =>
+  page.replace(/^.* data-since="([\d.]+)".*\n/gm, (line, since) =>
+    version.localeCompare(since, "en", { numeric: true }) < 0
+      ? ""
+      : line.replace(` data-since="${since}"`, ""));
 
 /** Système du visiteur, ou `null` s'il ne peut pas lancer l'application. */
 export function systemOf({ userAgent, maxTouchPoints = 0 }) {

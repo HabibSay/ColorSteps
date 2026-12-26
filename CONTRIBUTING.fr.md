@@ -104,7 +104,7 @@ d'y ajouter une autre langue.
 ### Ajouter un export
 
 - **Du code** : ajoutez-le à `Export` et à sa liste `ALL` dans `src/export.rs`, avec
-  son nom et ce qu'il écrit. L'application et le site le montrent alors d'eux-mêmes.
+  son nom et ce qu'il écrit. L'application le montre alors d'elle-même.
 - **Un fichier pour un logiciel de dessin** : ajoutez-le à `File` et à sa liste `ALL`
   dans `src/files.rs`, et son nom dans le menu « Enregistrer sous » à
   `src/ui/texts.rs`. Mettez un lien vers la documentation du format dans votre
@@ -176,10 +176,15 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-Le site en ligne est celui de la dernière version publiée : il n'annonce donc
-jamais ce qui n'est pas encore sorti. Sur GitHub, « Site » le met en ligne à la
-publication d'une version. Pour montrer un changement plus tôt, lancer « Site »
-dans l'onglet Actions et taper `main`.
+La démo donne un aperçu de l'application, pas l'application entière : cinq étapes au
+plus, et quelques réglages et exports. Une nouvelle fonction de l'application n'y va
+pas ; elle peut être présentée sous « Ce que l'application ajoute ».
+
+Sur GitHub, « Site » vérifie chaque changement et met le site en ligne une fois
+fusionné dans `main`. Ce qui arrive avec une version pas encore sortie porte
+`data-since="1.3.0"` dans `site/index.html` : cette ligne reste cachée tant que cette
+version n'est pas la dernière, ni en brouillon ni en pré-version. La capture de
+l'application vient aussi de la dernière version.
 
 ## Publier une version
 
@@ -197,6 +202,10 @@ Un brouillon peut attendre aussi longtemps qu'on veut, invisible du public, et
 plusieurs versions peuvent attendre côte à côte. Lancer « Release » après la fusion
 de chaque nouvelle version, avant de fusionner la suivante, et publier les
 brouillons dans l'ordre.
+
+Une version publiée en pré-version n'est proposée ni aux copies installées, ni sur le
+site. Pour la proposer à tous, la modifier, décocher « Set as a pre-release » et cocher
+« Set as the latest release ».
 
 « Release » refuse de démarrer si un brouillon de la même version attend déjà. Sur
 une version publiée, elle ajoute seulement les fichiers qui lui manquent. Si un

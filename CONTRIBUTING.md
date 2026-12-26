@@ -100,7 +100,7 @@ another language there.
 ### Add an export
 
 - **Code**: add it to `Export` and its `ALL` list in `src/export.rs`, with its name
-  and what it writes. The app and the website then show it by themselves.
+  and what it writes. The app then shows it by itself.
 - **File for a design app**: add it to `File` and its `ALL` list in `src/files.rs`,
   and its name in the “Save as” menu to `src/ui/texts.rs`. Put a link to the
   documentation of the format in your pull request.
@@ -169,9 +169,14 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-The online site is the one of the last published version, so it never announces
-what isn't out yet. On GitHub, “Site” puts it online when a version is published.
-To publish a change sooner, run “Site” in the Actions tab and type `main`.
+The demo gives a taste of the app, not all of it: five steps at most, and a few
+settings and exports. A new feature of the app doesn't go there; it can be presented
+under “What the app adds”.
+
+On GitHub, “Site” checks each change and puts the site online once it is merged into
+`main`. What comes with a version not out yet carries `data-since="1.3.0"` in
+`site/index.html`: that line stays hidden until this version is the latest one, not a
+draft or a pre-release. The capture of the app also comes from the latest version.
 
 ## Publish a version
 
@@ -188,6 +193,10 @@ This part is for the maintainer.
 A draft can wait as long as needed, invisible to users, and several versions can
 wait side by side. Run “Release” after each new version is merged, before merging
 the next one, and publish the drafts in order.
+
+A version published as a pre-release isn't offered to installed copies nor on the
+website. To offer it to everyone, edit it, untick “Set as a pre-release” and tick “Set
+as the latest release”.
 
 “Release” refuses to run if a draft of the same version is waiting. On a published
 version, it only adds the files it lacks. If a macOS package fails because GitHub

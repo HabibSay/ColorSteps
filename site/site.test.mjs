@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { en, fr } from "./texts.mjs";
-import { downloads, ratio, systemOf } from "./views.js";
+import { announced, downloads, ratio, systemOf } from "./views.js";
 
 test("le bouton suit l'ordinateur du visiteur", () => {
   const cases = [
@@ -27,6 +27,12 @@ test("les liens viennent de la version publiée", () => {
   assert.match(html, /7,4 Mo/);
   assert.match(downloads(release, "windows", en), /Installer.*7\.4 MB/);
   assert.throws(() => downloads(release, "mac", en), /v2\.0\.0/);
+});
+
+test("une nouveauté attend que sa version soit celle à télécharger", () => {
+  const page = '<dl>\n  <div data-since="1.10.0">Palettes</div>\n  <div>Pipette</div>\n</dl>\n';
+  assert.equal(announced(page, "1.9.0"), "<dl>\n  <div>Pipette</div>\n</dl>\n");
+  for (const version of ["1.10.0", "1.11.0", "2.0.0"]) assert.match(announced(page, version), /<div>Palettes/, version);
 });
 
 test("un contraste n'est jamais arrondi vers le haut", () => {

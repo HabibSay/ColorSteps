@@ -1,8 +1,8 @@
 name: Site
 
-# Le site en ligne est celui de la dernière version publiée : une version
-# fusionnée mais encore en brouillon n'y est pas annoncée. Dans main, un
-# changement est donc seulement vérifié.
+# Le site en ligne est celui de main. Ce qui arrive avec une version porte
+# `data-since` et reste caché tant qu'elle n'est pas la dernière publiée : ni un
+# brouillon ni une pré-version ne sont annoncés.
 on:
   push:
     branches: [main, 'claude/**']
@@ -22,20 +22,17 @@ on:
       - 'src/palette.rs'
       - 'assets/icon.svg'
       - '.github/workflows/site.yml'
+  # Une version publiée, ou une pré-version qui cesse de l'être.
   release:
-    types: [published]
+    types: [released]
   # Bouton « Run workflow » : remet en ligne le site.
   workflow_dispatch:
-    inputs:
-      ref:
-        description: "Vide : le site de la dernière version publiée. « main » : le site tel qu'il est maintenant."
-        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: site-${{ github.event_name }}-${{ github.ref }}
+  group: site-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -53,22 +50,19 @@ jobs:
       - run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"
 
   build:
-    if: github.event_name != 'release'
+    # Une copie du dépôt n'a ni versions publiées, ni site à mettre en ligne.
+    if: github.event_name != 'release' && github.repository == 'HabibSay/ColorSteps'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Published version
-        id: version
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          ref=${REF:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)}
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-        env:
-          REF: ${{ inputs.ref }}
-
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.version.outputs.ref }}
+
+      # L'application en image est celle que l'on télécharge.
+      - name: Captures of the published version
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          git fetch --depth 1 origin tag "$(jq -r .tag_name "$RUNNER_TEMP/release.json")"
+          git checkout FETCH_HEAD -- site/images/application-en.png site/images/application-fr.png
 
       - run: rustup target add wasm32-unknown-unknown
 
@@ -87,15 +81,15 @@ jobs:
       - name: Pages
         run: |
           node --test site/site.test.mjs
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | node site/build.mjs
+          node site/build.mjs < "$RUNNER_TEMP/release.json"
 
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         with:
           path: site/dist
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

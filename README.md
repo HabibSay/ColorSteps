@@ -1,69 +1,87 @@
 # ColorSteps
 
-Application desktop (Electron + Vue 3) générant un dégradé d'étapes de couleur
-entre deux codes hexadécimaux, avec copie dans le presse-papiers.
+Application de bureau qui génère un dégradé par étapes entre deux couleurs.
+Native, écrite en Rust avec [GPUI](https://crates.io/crates/gpui), pour Windows,
+macOS et Linux.
 
-Stack : **electron-vite** (Vite/esbuild/rollup), **Vue 3**, **electron-builder**,
-**Vitest**. Aucune dépendance à Vue CLI / webpack (donc aucun contournement
-OpenSSL requis).
+- **3 à 17 étapes**, affichées en grandes bandes avec leur code et leur
+  contraste. Un clic copie le code.
+- **Interpolation** OKLab, OKLCH, HSL ou RVB, avec quatre courbes de progression.
+- **Étapes verrouillées** : le dégradé passe par la couleur fixée et recalcule
+  ses voisines. Un verrou garde sa place quand le nombre d'étapes change.
+- **Couleurs** par nuancier, saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`,
+  `oklch()`, noms), hasard, harmonies ou pipette sur tout l'écran.
+- **Export** en CSS, variables CSS, Tailwind 3 et 4, SCSS, JSON, SVG et PNG.
+- Annuler et rétablir, et la dernière session revient à l'ouverture.
 
-## Structure
+## Raccourcis
+
+| Touche | Action |
+| --- | --- |
+| `↑` `↓` | Changer de bande |
+| `Entrée` ou `C` | Copier le code |
+| `L` | Verrouiller l'étape |
+| `X` | Inverser les couleurs |
+| `Ctrl+Z`, `Ctrl+Maj+Z` | Annuler, rétablir (`⌘` sous macOS) |
+| `Échap` | Désélectionner ou fermer |
+| `?` ou `F1` | Aide |
+
+## Développement
+
+Il faut une version récente de [Rust](https://rustup.rs). Sous Debian et Ubuntu,
+il faut aussi :
+
+```
+sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
+```
+
+```
+cargo run                                  # lancer l'application
+cargo test                                 # moteur et interface, sans écran
+cargo clippy --all-targets -- -D warnings  # analyse
+cargo fmt                                  # mise en forme
+```
 
 ```
 src/
-  main/index.js        # process principal Electron (fenêtre, IPC, CSP)
-  preload/index.js     # pont contextBridge -> window.api
-  index.html           # entrée du renderer
-  main.js              # bootstrap Vue 3 (createApp)
-  App.vue
-  components/          # Option.vue, All.vue, Notification.vue
-  utils/color.js       # logique couleur pure (testée)
-  assets/              # icônes SVG
-tests/unit/            # tests Vitest
-electron.vite.config.mjs
+  color/      couleurs, interpolation, harmonies
+  palette.rs  étapes et verrous
+  history.rs  annuler et rétablir
+  export.rs   formats d'export
+  session.rs  dernière session
+  picker/     pipette : une implémentation par système
+  ui/         interface GPUI
+tests/ui.rs   l'interface pilotée au clavier et à la souris
 ```
 
-## Commandes
+La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
+configuration de l'utilisateur (`%APPDATA%`, `~/Library/Application Support` ou
+`~/.config`). L'application n'accède jamais au réseau.
+
+Sous Linux, la pipette et l'enregistrement du PNG passent par les portails
+XDG (`xdg-desktop-portal`), présents sur les bureaux courants.
+
+## Paquets et publication
 
 ```
-npm install        # installer les dépendances
-npm run dev        # développement (electron-vite dev, rechargement à chaud)
-npm run build      # bundling main + preload + renderer dans out/
-npm run dist       # build + packaging electron-builder (release/)
-npm run test:unit  # tests unitaires (Vitest)
-npm run lint       # ESLint (plugin-vue Vue 3)
+cargo install cargo-packager --locked
+cargo packager --release    # résultat dans dist/
 ```
 
-### Note — binaire Electron sous `allow-scripts`
-Si ton projet utilise `@lavamoat/allow-scripts`, les scripts `postinstall` de
-`electron` (et `esbuild`) peuvent être bloqués, empêchant le téléchargement du
-binaire Electron. Pour le développement/`dist`, autorise puis installe :
+Le workflow « Package installers », lancé à la main, dépose les installateurs en
+artefacts : `.exe` (installateur et portable), `.dmg`, `.deb` et `.AppImage`.
+Pour publier, changer `version` dans `Cargo.toml`, puis pousser l'étiquette :
+
 ```
-npm install-scripts approve electron esbuild   # ou: npx allow-scripts approve electron
-node node_modules/electron/install.js
+git tag v1.0.0 && git push origin v1.0.0
 ```
-(`npm run build` n'a **pas** besoin du binaire : il ne fait que compiler.)
 
-## Direction visuelle
+L'étiquette crée un brouillon de version GitHub avec les installateurs, à relire
+puis publier. Les paquets ne sont pas signés : Windows et macOS affichent un
+avertissement au premier lancement.
 
-UI repensée en **« éditorial / bold »** : la couleur est le héro. Grille 32/68
-(panneau de contrôles + poster de bandes full-height), typographie display
-Archivo + Inter, contraste texte/couleur automatique, overlay de détail plein
-écran, raccourcis clavier (R, ←/→, Entrée, C, Échap), accessibility ARIA.
-Détails : `docs/superpowers/specs/2026-09-30-colorsteps-ui-redesign-design.md`.
+## Licence
 
-## Publication (releases)
-
-1. Versionnage sémantique : `npm version patch|minor|major` (crée un commit + un
-   tag `vX.Y.Z`).
-2. Publier : `git push && git push --tags`.
-3. Le tag `v*` déclenche `.github/workflows/release.yml` : build multi-OS
-   (Windows/macOS/Linux) via electron-builder et publication des installers en
-   **GitHub Release** (utilise `GITHUB_TOKEN`, scope `contents: write`).
-
-- **Tester sans publier** : workflow **« Package installers »** (exécution
-  manuelle) dépose les binaires en artefacts.
-- **Icônes d'app** : déposer `build/icon.ico`, `build/icon.icns`,
-  `build/icon.png` (512×512) pour remplacer l'icône par défaut d'Electron.
-- **Auto-update** : non câblé (reporté) — nécessite des releases signées
-  (notamment macOS) et `electron-updater`.
+[MIT](LICENSE). Les polices Inter et Archivo sont sous
+[licence OFL](assets/fonts), les icônes [Lucide](https://lucide.dev) sous
+licence ISC.

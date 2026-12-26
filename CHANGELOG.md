@@ -6,6 +6,30 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
+The application is rewritten in Rust with GPUI. Electron, Vue and Node are gone.
+
+### Added
+- OKLCH, as an interpolation mode and as a code format.
+- Undo and redo, colour swap, and the last session restored at startup.
+- Exports for Tailwind 4, SCSS and SVG. The PNG export asks where to save.
+- Saturation and hue picker for the two colours and for each step.
+- Contrast ratio and WCAG level on every band.
+- Screen picker on the whole screen, through the system on macOS and Linux and
+  with a built-in magnifier on Windows.
+- A new application icon.
+
+### Changed
+- Bands are horizontal rows with large codes, and ease from one gradient to the
+  next unless the system asks for reduced motion.
+- Interpolation, easing and format are visible buttons instead of dropdowns, and
+  each easing shows its curve.
+- A locked step is a point the gradient passes through: its neighbours follow,
+  and it keeps its place when the number of steps changes.
+- Text on a band is black or white, whichever contrasts most. It was below 4.5:1
+  on many colours before.
+
 ## [0.1.0] - 2026-10-01
 
 ### Added

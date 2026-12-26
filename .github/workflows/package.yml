@@ -6,7 +6,7 @@ on:
   # Se vérifie quand on touche à ce qui fait les paquets.
   push:
     branches: ['**']
-    paths: ['.github/workflows/package.yml', '.cargo/**', 'Cargo.toml', 'build.rs']
+    paths: ['.github/workflows/package.yml', '.cargo/**', 'Cargo.toml', 'build.rs', 'assets/icon*/**', 'assets/icon.*']
 
 env:
   CARGO_TERM_COLOR: always

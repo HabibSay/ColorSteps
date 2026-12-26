@@ -15,7 +15,7 @@
   <a href="https://habibsay.github.io/ColorSteps/">Try it online</a> ·
   <a href="#install">Install</a> ·
   <a href="#use">Use</a> ·
-  <a href="#develop">Develop</a> ·
+  <a href="#contribute">Contribute</a> ·
   <a href="#support-the-project">Support the project</a>
 </p>
 
@@ -181,91 +181,12 @@ ColorSteps is free, open source and has no ads. If it is useful to you, you can:
 - star the repository, which helps other people find it;
 - [report a problem or suggest an idea](https://github.com/HabibSay/ColorSteps/issues).
 
-## Develop
+## Contribute
 
-ColorSteps is written in [Rust](https://rustup.rs) with
-[GPUI](https://crates.io/crates/gpui). You need a recent version of Rust and,
-depending on the system:
-
-- **Windows**: the Visual Studio C++ build tools;
-- **macOS**: the command line tools, `xcode-select --install`;
-- **Debian and Ubuntu**:
-
-  ```sh
-  sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
-  ```
-
-```sh
-cargo run                                  # start the app
-cargo test                                 # engine and interface, no screen needed
-cargo clippy --all-targets -- -D warnings  # lints
-cargo fmt                                  # formatting
-```
-
-```
-src/
-  color/      colors, interpolation, harmonies
-  palette.rs  steps and locks
-  history.rs  undo and redo
-  swatches.rs a palette of chosen colors
-  library.rs  saved gradients and palettes
-  export.rs   code exports and the image
-  files.rs    files for design apps
-  session.rs  last session
-  picker/     eyedropper: one implementation per system
-  update/     updates from the published versions
-  ui/         GPUI interface, with its texts in texts.rs
-tests/        the interface driven by keyboard and mouse, and the updates
-site/         the website and its demo
-```
-
-To translate the app, add a language to `src/ui/texts.rs`: the compiler points
-out every missing text.
-
-### Packages
-
-```sh
-cargo install cargo-packager --locked
-cargo packager --release    # result in dist/
-```
-
-On GitHub, “CI” tests every change on the three systems. “Package installers”
-builds all the packages: by hand, or when a change touches how they are made.
-
-### Website
-
-The [website](https://habibsay.github.io/ColorSteps/) demo runs the app's own
-engine, compiled to WebAssembly: `site/engine` uses the files in `src/` without
-copying them. The page is in English and, under `/fr/`, in French: its texts are
-in `site/texts.mjs`. To write it to `site/dist`:
-
-```sh
-rustup target add wasm32-unknown-unknown
-cargo build --release --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml
-curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node site/build.mjs
-python3 -m http.server --directory site/dist
-```
-
-The online site is the one of the last published version, so it never announces
-what isn't out yet. On GitHub, “Site” puts it online when a version is published.
-To publish a change sooner, run “Site” in the Actions tab and type `main`.
-
-### Publish a version
-
-1. Change `version` in `Cargo.toml`, complete the [changelog](CHANGELOG.md) and
-   merge into `main`.
-2. On GitHub, in the Actions tab, run “Release”: it prepares a draft with all the
-   packages and the changelog entry.
-3. Review the draft and publish it, which creates the tag. Installed copies then
-   offer the update: they find their file by the end of its name
-   (`_x64-setup.exe`, `_aarch64.dmg`…), so keep those.
-
-A draft can wait as long as needed, invisible to users, and several versions can
-wait side by side. Run “Release” after each merge, before merging the next
-version, and publish the drafts in order.
-
-“Release” refuses to run if a draft of the same version is waiting. On a published
-version, it only adds the files it lacks.
+Reporting a problem, trying an exported file in your design app, translating,
+writing code: it all helps, in English or in French. The
+[contributing guide](CONTRIBUTING.md) says how, from setting up the project to
+sending your change.
 
 ## License
 

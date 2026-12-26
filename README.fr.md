@@ -15,7 +15,7 @@
   <a href="https://habibsay.github.io/ColorSteps/fr/">Essayer en ligne</a> ·
   <a href="#installer">Installer</a> ·
   <a href="#utiliser">Utiliser</a> ·
-  <a href="#développer">Développer</a> ·
+  <a href="#contribuer">Contribuer</a> ·
   <a href="#soutenir-le-projet">Soutenir le projet</a>
 </p>
 
@@ -184,94 +184,12 @@ pouvez :
 - mettre une étoile au dépôt, pour aider d'autres personnes à le trouver ;
 - [signaler un problème ou proposer une idée](https://github.com/HabibSay/ColorSteps/issues).
 
-## Développer
+## Contribuer
 
-ColorSteps est écrit en [Rust](https://rustup.rs) avec
-[GPUI](https://crates.io/crates/gpui). Il faut une version récente de Rust et,
-selon le système :
-
-- **Windows** : les outils de compilation C++ de Visual Studio ;
-- **macOS** : les outils en ligne de commande, `xcode-select --install` ;
-- **Debian et Ubuntu** :
-
-  ```sh
-  sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
-  ```
-
-```sh
-cargo run                                  # lancer l'application
-cargo test                                 # moteur et interface, sans écran
-cargo clippy --all-targets -- -D warnings  # analyse
-cargo fmt                                  # mise en forme
-```
-
-```
-src/
-  color/      couleurs, interpolation, harmonies
-  palette.rs  étapes et verrous
-  history.rs  annuler et rétablir
-  swatches.rs palette de couleurs choisies
-  library.rs  dégradés et palettes enregistrés
-  export.rs   exports de code et image
-  files.rs    fichiers pour les logiciels de dessin
-  session.rs  dernière session
-  picker/     pipette : une implémentation par système
-  update/     mise à jour depuis les versions publiées
-  ui/         interface GPUI, ses textes dans texts.rs
-tests/        l'interface pilotée au clavier et à la souris, la mise à jour
-site/         le site et sa démo
-```
-
-Pour traduire l'application, ajouter une langue dans `src/ui/texts.rs` : le
-compilateur signale chaque texte manquant.
-
-### Paquets
-
-```sh
-cargo install cargo-packager --locked
-cargo packager --release    # résultat dans dist/
-```
-
-Sur GitHub, « CI » teste chaque changement sous les trois systèmes. « Package
-installers » construit tous les paquets : à la main, ou quand un changement
-touche à leur fabrication.
-
-### Site
-
-La démo du [site](https://habibsay.github.io/ColorSteps/) utilise le moteur de
-l'application, compilé en WebAssembly : `site/engine` reprend les fichiers de
-`src/` sans les copier. La page est en anglais et, sous `/fr/`, en français : les
-textes sont dans `site/texts.mjs`. Pour l'écrire dans `site/dist` :
-
-```sh
-rustup target add wasm32-unknown-unknown
-cargo build --release --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml
-curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node site/build.mjs
-python3 -m http.server --directory site/dist
-```
-
-Le site en ligne est celui de la dernière version publiée : il n'annonce donc
-jamais ce qui n'est pas encore sorti. Sur GitHub, « Site » le met en ligne à la
-publication d'une version. Pour montrer un changement plus tôt, lancer « Site »
-dans l'onglet Actions et taper `main`.
-
-### Publier une version
-
-1. Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md) et
-   fusionner dans `main`.
-2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
-   avec tous les paquets et la page du journal.
-3. Relire le brouillon et le publier, ce qui crée l'étiquette. Les copies
-   installées proposent alors la mise à jour : elles cherchent leur fichier à la
-   fin de son nom (`_x64-setup.exe`, `_aarch64.dmg`…), à ne pas changer.
-
-Un brouillon peut attendre aussi longtemps qu'on veut, invisible du public, et
-plusieurs versions peuvent attendre côte à côte. Lancer « Release » après chaque
-fusion, avant de fusionner la version suivante, et publier les brouillons dans
-l'ordre.
-
-« Release » refuse de démarrer si un brouillon de la même version attend déjà. Sur
-une version publiée, elle ajoute seulement les fichiers qui lui manquent.
+Signaler un problème, essayer un fichier exporté dans votre logiciel de dessin,
+traduire, écrire du code : tout aide, en français ou en anglais. Le
+[guide de contribution](CONTRIBUTING.fr.md) explique comment, de l'installation
+du projet à l'envoi de votre changement.
 
 ## Licence
 

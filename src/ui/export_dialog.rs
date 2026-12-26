@@ -1,20 +1,18 @@
-//! Export du dégradé en code ou en image.
+//! Export du dégradé en code ou en fichier.
 
 use super::{controls::segmented, texts, theme::DANGER_TEXT};
-use crate::{
-    color::Format,
-    export::{self, Export},
-    palette::Palette,
-};
+use crate::{color::Format, export::Export, files::File, palette::Palette};
 use anyhow::{Context as _, bail};
 use gpui_kit::{
-    AppContext, ClipboardItem, Context, Entity, EventEmitter, IntoElement, ParentElement, Render,
-    SharedString, Styled, Task, TestSupportExt, Window,
+    Anchor, AppContext, ClipboardItem, Context, Entity, EventEmitter, IntoElement, ParentElement,
+    Render, SharedString, Styled, Task, TestSupportExt, Window,
     assets::IconName,
     component::{
         ActiveTheme, WindowExt,
         button::{Button, ButtonVariants},
-        h_flex, v_flex,
+        h_flex,
+        menu::{DropdownMenu, PopupMenuItem},
+        v_flex,
     },
     div,
     prelude::*,
@@ -22,7 +20,7 @@ use gpui_kit::{
 };
 use std::{path::PathBuf, time::Duration};
 
-/// L'image a été enregistrée.
+/// Le fichier a été enregistré.
 pub struct Saved;
 
 pub struct ExportView {
@@ -80,13 +78,18 @@ impl ExportView {
         cx.notify();
     }
 
-    fn save_png(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn save(&mut self, file: File, window: &mut Window, cx: &mut Context<Self>) {
         let texts = texts(cx);
         self.error = None;
-        let folder = dirs::picture_dir()
+        let folder = match file {
+            File::Image => dirs::picture_dir(),
+            File::Adobe | File::Figma | File::Sketch => dirs::document_dir(),
+        };
+        let folder = folder
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."));
-        let path = cx.prompt_for_new_path(&folder, Some("colorsteps.png"));
+        let name = format!("colorsteps.{}", file.extension());
+        let path = cx.prompt_for_new_path(&folder, Some(&name));
         let colors = self.palette.colors();
         cx.spawn_in(window, async move |this, cx| {
             let saved = async {
@@ -103,8 +106,8 @@ impl ExportView {
                 };
                 cx.background_executor()
                     .spawn(async move {
-                        let path = with_png_extension(path);
-                        std::fs::write(&path, export::png(&colors)?)
+                        let path = with_extension(path, file.extension());
+                        std::fs::write(&path, file.write(&colors)?)
                             .with_context(|| format!("{}", path.display()))
                     })
                     .await?;
@@ -118,7 +121,7 @@ impl ExportView {
                 }
                 Ok(false) => {}
                 Err(error) => {
-                    this.error = Some((texts.image_not_saved)(&format!("{error:#}")).into());
+                    this.error = Some((texts.file_not_saved)(&format!("{error:#}")).into());
                     cx.notify();
                 }
             });
@@ -129,12 +132,13 @@ impl ExportView {
 }
 
 /// Les fenêtres d'enregistrement laissent taper un nom sans extension.
-fn with_png_extension(path: PathBuf) -> PathBuf {
+fn with_extension(path: PathBuf, expected: &str) -> PathBuf {
     match path.extension() {
-        Some(extension) if extension.eq_ignore_ascii_case("png") => path,
+        Some(extension) if extension.eq_ignore_ascii_case(expected) => path,
         _ => {
             let mut name = path.into_os_string();
-            name.push(".png");
+            name.push(".");
+            name.push(expected);
             name.into()
         }
     }
@@ -145,6 +149,7 @@ impl Render for ExportView {
         let texts = texts(cx);
         let theme = cx.theme();
         let text = SharedString::from(self.text());
+        let view = cx.entity();
         v_flex()
             .gap_4()
             .pt_2()
@@ -191,10 +196,22 @@ impl Render for ExportView {
                         )
                     })
                     .child(
-                        Button::new("export-png")
-                            .icon(IconName::ImageDown)
-                            .label(texts.save_png)
-                            .on_click(cx.listener(|this, _, window, cx| this.save_png(window, cx))),
+                        Button::new("export-save")
+                            .icon(IconName::FileDown)
+                            .label(texts.save_as)
+                            .dropdown_caret(true)
+                            .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| {
+                                File::ALL.into_iter().fold(menu, |menu, file| {
+                                    let label =
+                                        format!("{} (.{})", texts.file(file), file.extension());
+                                    let view = view.clone();
+                                    menu.item(PopupMenuItem::new(label).on_click(
+                                        move |_, window, cx| {
+                                            view.update(cx, |this, cx| this.save(file, window, cx));
+                                        },
+                                    ))
+                                })
+                            }),
                     )
                     .child(
                         Button::new("export-copy")
@@ -220,14 +237,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn png_names_always_end_in_png() {
+    fn names_always_end_in_the_right_extension() {
         for (typed, saved) in [
             ("a", "a.png"),
             ("a.png", "a.png"),
             ("a.PNG", "a.PNG"),
             ("v1.2", "v1.2.png"),
+            ("a.ase", "a.ase.png"),
         ] {
-            assert_eq!(with_png_extension(typed.into()), PathBuf::from(saved));
+            assert_eq!(with_extension(typed.into(), "png"), PathBuf::from(saved));
         }
     }
 }

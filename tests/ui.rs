@@ -2,6 +2,7 @@
 
 use colorsteps::{
     color::{Format, Rgb},
+    files::File,
     palette::StepKind,
     session::Session,
     ui::{self, Language, Workspace},
@@ -390,6 +391,31 @@ fn export_copies_exactly_what_it_shows(cx: &mut TestAppContext) {
         bench.click("export-copy", cx);
         assert_eq!(clipboard(cx), shown, "{kind}");
         assert!(shown.contains("#0EBEFF"), "{kind}");
+    }
+}
+
+#[gpui_kit::test]
+fn the_save_menu_writes_every_kind_of_file(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    let folder = tempfile::tempdir().unwrap();
+    let colors = Session::default().palette.colors();
+    for (place, file) in File::ALL.into_iter().enumerate() {
+        bench.click("export", cx);
+        bench.click("export-save", cx);
+        for _ in 0..=place {
+            bench.press("down", cx);
+        }
+        bench.press("enter", cx);
+        // Un nom tapé sans extension.
+        cx.simulate_new_path_selection(|_| Some(folder.path().join("test")));
+        cx.run_until_parked();
+        let path = folder.path().join("test").with_extension(file.extension());
+        assert_eq!(
+            std::fs::read(path).unwrap(),
+            file.write(&colors).unwrap(),
+            "{file:?}"
+        );
+        assert!(!bench.shows("export-text", cx), "{file:?}");
     }
 }
 

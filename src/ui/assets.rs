@@ -8,9 +8,9 @@ icon_assets!(
     [
         ArrowDownUp,
         CircleQuestionMark,
+        FileDown,
         Github,
         Heart,
-        ImageDown,
         Info,
         Lock,
         LockOpen,

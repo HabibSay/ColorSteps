@@ -2,7 +2,10 @@
 //!
 //! Une structure plutôt que des clés : un texte oublié ne compile pas.
 
-use crate::color::{Easing, Harmony, Mode};
+use crate::{
+    color::{Easing, Harmony, Mode},
+    files::File,
+};
 use gpui_kit::{App, Global};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,9 +94,13 @@ pub struct Texts {
 
     pub export: &'static str,
     pub export_title: &'static str,
-    pub save_png: &'static str,
-    pub image_saved: &'static str,
-    pub image_not_saved: fn(&str) -> String,
+    pub save_as: &'static str,
+    pub image: &'static str,
+    pub adobe_swatches: &'static str,
+    pub figma_variables: &'static str,
+    pub sketch_document: &'static str,
+    pub file_saved: &'static str,
+    pub file_not_saved: fn(&str) -> String,
     pub no_save_dialog: &'static str,
     pub copy: &'static str,
     pub copied: &'static str,
@@ -138,6 +145,15 @@ impl Texts {
 
     pub fn harmony(&self, harmony: Harmony) -> &'static str {
         self.harmony_names[harmony as usize]
+    }
+
+    pub fn file(&self, file: File) -> &'static str {
+        match file {
+            File::Image => self.image,
+            File::Adobe => self.adobe_swatches,
+            File::Figma => self.figma_variables,
+            File::Sketch => self.sketch_document,
+        }
     }
 
     /// Rapport arrondi vers le bas : 4,49 ne doit pas se lire 4,5.
@@ -192,9 +208,13 @@ static ENGLISH: Texts = Texts {
 
     export: "Export",
     export_title: "Export the gradient",
-    save_png: "Save as PNG",
-    image_saved: "Image saved",
-    image_not_saved: |reason| format!("Image not saved: {reason}."),
+    save_as: "Save as",
+    image: "Image",
+    adobe_swatches: "Adobe swatches",
+    figma_variables: "Figma variables",
+    sketch_document: "Sketch document",
+    file_saved: "File saved",
+    file_not_saved: |reason| format!("File not saved: {reason}."),
     no_save_dialog: "the system couldn't open the save window",
     copy: "Copy",
     copied: "Copied",
@@ -271,9 +291,13 @@ static FRENCH: Texts = Texts {
 
     export: "Exporter",
     export_title: "Exporter le dégradé",
-    save_png: "Enregistrer en PNG",
-    image_saved: "Image enregistrée",
-    image_not_saved: |reason| format!("Image non enregistrée : {reason}."),
+    save_as: "Enregistrer sous",
+    image: "Image",
+    adobe_swatches: "Nuancier Adobe",
+    figma_variables: "Variables Figma",
+    sketch_document: "Document Sketch",
+    file_saved: "Fichier enregistré",
+    file_not_saved: |reason| format!("Fichier non enregistré : {reason}."),
     no_save_dialog: "le système n'a pas pu ouvrir la fenêtre d'enregistrement",
     copy: "Copier",
     copied: "Copié",

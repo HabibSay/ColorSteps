@@ -143,7 +143,7 @@ pub unsafe extern "C" fn release(reply: *mut u8, len: usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::answer;
+    use super::{Export, answer};
     use serde_json::{Value, json};
 
     fn ask(request: Value) -> Option<Value> {

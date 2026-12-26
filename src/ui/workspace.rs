@@ -1,13 +1,14 @@
 //! État de l'application et raccourcis clavier.
 
 use super::{
-    About, CONTEXT, Copy, Deselect, Gradients, Help, Redo, Save, Swap, ToggleLock, Undo,
+    About, CONTEXT, Copy, Deselect, Help, Keep, MyColors, Redo, Save, Swap, ToggleLock, Undo,
     about_dialog,
     color_field::{ColorField, FieldEvent, Layout},
     controls::PANEL_WIDTH,
-    export_dialog::{ExportView, Saved},
+    export_dialog::{ExportEvent, ExportView},
     help_dialog,
-    library_dialog::{LibraryEvent, LibraryView},
+    library_dialog::{LibraryDialog, Shelf, ShelfEvent, Shown, Tab},
+    palette_bar::{BAR_HEIGHT, Editing},
     ramp::{Ramp, RampEvent},
     texts,
     toast::Toast,
@@ -15,15 +16,17 @@ use super::{
 };
 use crate::{
     color::{Format, Rgb},
+    export::Sheet,
     history::History,
-    library::{Id, Library},
+    library::{Content, Id, Library},
     palette::{MAX_STEPS, MIN_STEPS, Palette},
     session::Session,
+    swatches::Swatches,
 };
 use gpui_kit::{
-    AppContext, ClipboardItem, Context, Entity, FocusHandle, Focusable, InteractiveElement,
-    IntoElement, KeyDownEvent, ParentElement, Render, SharedString, Styled, Subscription, Task,
-    Window,
+    App, AppContext, ClipboardItem, Context, Entity, FocusHandle, Focusable, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle, SharedString, Styled,
+    Subscription, Task, Window,
     component::{
         ActiveTheme, WindowExt, h_flex,
         slider::{SliderEvent, SliderState},
@@ -33,6 +36,7 @@ use gpui_kit::{
     prelude::*,
 };
 use std::{
+    io,
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -44,16 +48,31 @@ pub(super) enum Dial {
     To,
     Steps,
     Step(usize),
+    /// Nom d'une couleur de la palette.
+    Name(Rgb),
 }
 
 /// Ce que l'on retrouve en annulant.
-type State = (Palette, Option<Id>);
+#[derive(Clone, PartialEq)]
+pub(super) struct State {
+    palette: Palette,
+    gradient: Option<Id>,
+    swatches: Swatches,
+    swatches_id: Option<Id>,
+}
 
 pub struct Workspace {
     pub(super) palette: Palette,
     /// Le dégradé ouvert parmi ceux enregistrés.
     pub(super) gradient: Option<Id>,
-    pub(super) library: Entity<Library>,
+    gradients: Entity<Library<Palette>>,
+    /// Les couleurs réunies de plusieurs dégradés.
+    pub(super) swatches: Swatches,
+    /// La palette ouverte parmi celles enregistrées.
+    pub(super) swatches_id: Option<Id>,
+    palettes: Entity<Library<Swatches>>,
+    pub(super) swatches_scroll: ScrollHandle,
+    pub(super) editing: Option<Editing>,
     pub(super) format: Format,
     pub(super) panel_open: bool,
     pub(super) history: History<State, Dial>,
@@ -72,22 +91,23 @@ pub struct Workspace {
 
 impl Workspace {
     /// Ouvre la session enregistrée à `session_path`, ou les réglages par
-    /// défaut, et les dégradés rangés à côté. Sans chemin, rien n'est lu ni
+    /// défaut, et les couleurs rangées à côté. Sans chemin, rien n'est lu ni
     /// écrit.
     pub fn new(session_path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let Session {
             palette,
             gradient,
+            swatches,
+            swatches_id,
             format,
             panel_open,
         } = session_path
             .as_deref()
             .map(Session::load)
             .unwrap_or_default();
-        let library = session_path
-            .as_deref()
-            .map(|path| path.with_file_name("gradients.json"));
-        let library = cx.new(|_| Library::load(library));
+        let folder = session_path.as_deref().and_then(|path| path.parent());
+        let gradients = cx.new(|_| Library::load(folder));
+        let palettes = cx.new(|_| Library::load(folder));
 
         let texts = texts(cx);
         let from = cx.new(|cx| {
@@ -106,6 +126,7 @@ impl Workspace {
                 .default_value(palette.steps() as f32)
         });
         let ramp = cx.new(|cx| Ramp::new(palette.ramp(), format, window, cx));
+        ramp.update(cx, |ramp, cx| ramp.set_kept(swatches.colors(), cx));
         window.focus(&ramp.focus_handle(cx), cx);
 
         let subscriptions = vec![
@@ -124,7 +145,8 @@ impl Workspace {
                 }
             }),
             cx.subscribe_in(&ramp, window, Self::on_ramp),
-            cx.observe(&library, |_, _, cx| cx.notify()),
+            cx.observe(&gradients, |_, _, cx| cx.notify()),
+            cx.observe(&palettes, |_, _, cx| cx.notify()),
             cx.on_focus_lost(window, |this, window, cx| {
                 window.focus(&this.ramp.focus_handle(cx), cx);
             }),
@@ -138,7 +160,12 @@ impl Workspace {
         Self {
             palette,
             gradient,
-            library,
+            gradients,
+            swatches,
+            swatches_id,
+            palettes,
+            swatches_scroll: ScrollHandle::new(),
+            editing: None,
             format,
             panel_open,
             history: History::default(),
@@ -164,26 +191,43 @@ impl Workspace {
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut Palette),
     ) {
-        let before = self.state();
-        change(&mut self.palette);
-        self.record(before, dial, window, cx);
+        self.change(dial, window, cx, |this| change(&mut this.palette));
     }
 
-    fn state(&self) -> State {
-        (self.palette.clone(), self.gradient)
-    }
-
-    fn record(
+    /// Modifie le dégradé ou la palette en gardant de quoi revenir en arrière.
+    pub(super) fn change(
         &mut self,
-        before: State,
         dial: Option<Dial>,
         window: &mut Window,
         cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Self),
     ) {
+        let before = self.state();
+        change(self);
         if self.state() != before {
             self.history.record(before, dial, Instant::now());
             self.refresh(dial.is_none(), window, cx);
         }
+    }
+
+    fn state(&self) -> State {
+        State {
+            palette: self.palette.clone(),
+            gradient: self.gradient,
+            swatches: self.swatches.clone(),
+            swatches_id: self.swatches_id,
+        }
+    }
+
+    fn restore(&mut self, state: State, window: &mut Window, cx: &mut Context<Self>) {
+        State {
+            palette: self.palette,
+            gradient: self.gradient,
+            swatches: self.swatches,
+            swatches_id: self.swatches_id,
+        } = state;
+        self.editing = None;
+        self.refresh(true, window, cx);
     }
 
     /// Répercute le dégradé sur toutes les vues.
@@ -198,8 +242,11 @@ impl Workspace {
                 .update(cx, |slider, cx| slider.set_value(steps, window, cx));
         }
         let ramp = self.palette.ramp();
-        self.ramp
-            .update(cx, |view, cx| view.show(ramp, animate, window, cx));
+        let kept = self.swatches.colors();
+        self.ramp.update(cx, |view, cx| {
+            view.set_kept(kept, cx);
+            view.show(ramp, animate, window, cx);
+        });
         self.save_soon(cx);
         cx.notify();
     }
@@ -235,6 +282,7 @@ impl Workspace {
             RampEvent::ToggleLock(index) => {
                 self.edit(None, window, cx, |palette| palette.toggle_lock(*index));
             }
+            RampEvent::Keep(index) => self.keep_step(*index, window, cx),
             RampEvent::Edit { index, color, live } => {
                 let dial = live.then_some(Dial::Step(*index));
                 self.edit(dial, window, cx, |palette| {
@@ -255,7 +303,11 @@ impl Workspace {
     }
 
     pub(super) fn say(&mut self, text: SharedString, swatch: Option<Rgb>, cx: &mut Context<Self>) {
-        let toast = Toast { text, swatch };
+        let toast = Toast {
+            text,
+            swatch,
+            number: self.toast.as_ref().map_or(0, |toast| toast.number + 1),
+        };
         let duration = toast.duration();
         self.toast = Some(toast);
         // Remplacer la tâche annule la disparition du message précédent.
@@ -284,15 +336,13 @@ impl Workspace {
 
     pub(super) fn undo(&mut self, _: &Undo, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(state) = self.history.undo(self.state()) {
-            (self.palette, self.gradient) = state;
-            self.refresh(true, window, cx);
+            self.restore(state, window, cx);
         }
     }
 
     pub(super) fn redo(&mut self, _: &Redo, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(state) = self.history.redo(self.state()) {
-            (self.palette, self.gradient) = state;
-            self.refresh(true, window, cx);
+            self.restore(state, window, cx);
         }
     }
 
@@ -314,75 +364,189 @@ impl Workspace {
 
     /// Enregistre le dégradé ouvert, ou demande un nom s'il n'en a pas.
     pub(super) fn save_gradient(&mut self, _: &Save, window: &mut Window, cx: &mut Context<Self>) {
-        if window.has_active_dialog(cx) {
-            return;
+        if !window.has_active_dialog(cx) {
+            let saved = update(&self.gradients, self.gradient, &self.palette, cx);
+            self.after_saving(Tab::Gradients, saved, window, cx);
         }
-        let Some(id) = self.gradient else {
-            return self.open_library(true, window, cx);
-        };
-        let saved = self.library.update(cx, |library, cx| {
-            cx.notify();
-            library.update(id, &self.palette)
-        });
+    }
+
+    pub(super) fn save_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = update(&self.palettes, self.swatches_id, &self.swatches, cx);
+        self.after_saving(Tab::Palettes, saved, window, cx);
+    }
+
+    fn after_saving(
+        &mut self,
+        tab: Tab,
+        saved: io::Result<Option<Id>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match saved {
-            Ok(true) => self.on_saved(id, cx),
-            Ok(false) => self.open_library(true, window, cx),
+            Ok(Some(id)) => self.on_saved(tab, id, cx),
+            Ok(None) => self.open_library(tab, true, window, cx),
             Err(error) => {
-                let text = (texts(cx).gradients_not_saved)(&error.to_string());
+                let text = (texts(cx).not_saved)(&error.to_string());
                 self.say(text.into(), None, cx);
             }
         }
     }
 
-    fn on_saved(&mut self, id: Id, cx: &mut Context<Self>) {
-        // Annuler ramène d'anciennes couleurs, mais du dégradé qui vient d'être
-        // nommé : l'enregistrer de nouveau ne doit pas en écraser un autre.
-        let before = self.gradient.replace(id);
+    fn on_saved(&mut self, tab: Tab, id: Id, cx: &mut Context<Self>) {
+        // Annuler ramène d'anciennes couleurs, mais de ce qui vient d'être
+        // nommé : l'enregistrer de nouveau ne doit pas écraser autre chose.
+        let slot = |state: &State| match tab {
+            Tab::Gradients => state.gradient,
+            Tab::Palettes => state.swatches_id,
+        };
+        let before = match tab {
+            Tab::Gradients => self.gradient.replace(id),
+            Tab::Palettes => self.swatches_id.replace(id),
+        };
         self.history.change_neighbors(
-            |(_, gradient)| *gradient == before,
-            |(_, gradient)| *gradient = Some(id),
+            |state| slot(state) == before,
+            |state| match tab {
+                Tab::Gradients => state.gradient = Some(id),
+                Tab::Palettes => state.swatches_id = Some(id),
+            },
         );
         self.save_soon(cx);
-        if let Some(gradient) = self.library.read(cx).get(id) {
-            let text = (texts(cx).gradient_saved)(&gradient.name);
-            self.say(text.into(), None, cx);
+        if let Some(name) = self.entry_name(tab, cx) {
+            self.say((texts(cx).saved)(&name).into(), None, cx);
         }
     }
 
-    pub(super) fn gradients(&mut self, _: &Gradients, window: &mut Window, cx: &mut Context<Self>) {
-        if !window.has_active_dialog(cx) {
-            self.open_library(false, window, cx);
-        }
-    }
-
-    fn open_library(&mut self, naming: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let (palette, gradient) = self.state();
-        let library = self.library.clone();
-        let view = LibraryView::open(library, palette, gradient, naming, window, cx);
-        cx.subscribe_in(&view, window, |this, _, event, window, cx| match *event {
-            LibraryEvent::Saved(id) => this.on_saved(id, cx),
-            LibraryEvent::Open(id) => {
-                let Some(gradient) = this.library.read(cx).get(id) else {
-                    return;
-                };
-                let palette = gradient.palette.clone();
-                let before = this.state();
-                (this.palette, this.gradient) = (palette, Some(id));
-                this.record(before, None, window, cx);
-            }
+    /// Le nom du dégradé ou de la palette à l'écran, s'il est enregistré.
+    fn entry_name(&self, tab: Tab, cx: &App) -> Option<String> {
+        Some(match tab {
+            Tab::Gradients => self.gradients.read(cx).get(self.gradient?)?.name.clone(),
+            Tab::Palettes => self.palettes.read(cx).get(self.swatches_id?)?.name.clone(),
         })
+    }
+
+    /// Ce nom, et s'il a changé depuis.
+    pub(super) fn entry_label(&self, tab: Tab, cx: &App) -> Option<SharedString> {
+        let name = self.entry_name(tab, cx)?;
+        let same = match tab {
+            Tab::Gradients => self.gradients.read(cx).get(self.gradient?)?.content == self.palette,
+            Tab::Palettes => {
+                self.palettes.read(cx).get(self.swatches_id?)?.content == self.swatches
+            }
+        };
+        Some(if same {
+            name.into()
+        } else {
+            (texts(cx).modified)(&name).into()
+        })
+    }
+
+    pub(super) fn my_colors(&mut self, _: &MyColors, window: &mut Window, cx: &mut Context<Self>) {
+        if !window.has_active_dialog(cx) {
+            self.open_library(Tab::Gradients, false, window, cx);
+        }
+    }
+
+    fn open_library(
+        &mut self,
+        tab: Tab,
+        naming: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let State {
+            palette,
+            gradient,
+            swatches,
+            swatches_id,
+        } = self.state();
+        let gradients = self.shelf(
+            Tab::Gradients,
+            self.gradients.clone(),
+            palette,
+            gradient,
+            |this, content, id| (this.palette, this.gradient) = (content, Some(id)),
+            window,
+            cx,
+        );
+        let palettes = self.shelf(
+            Tab::Palettes,
+            self.palettes.clone(),
+            swatches,
+            swatches_id,
+            |this, content, id| (this.swatches, this.swatches_id) = (content, Some(id)),
+            window,
+            cx,
+        );
+        LibraryDialog::open(tab, naming, gradients, palettes, window, cx);
+    }
+
+    /// Un onglet de « Mes couleurs ». `open` met à l'écran l'entrée choisie.
+    #[allow(clippy::too_many_arguments)]
+    fn shelf<T: Shown>(
+        &mut self,
+        tab: Tab,
+        library: Entity<Library<T>>,
+        content: T,
+        current: Option<Id>,
+        open: impl Fn(&mut Self, T, Id) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<Shelf<T>> {
+        let shelf = cx.new(|cx| Shelf::new(library.clone(), content, current, window, cx));
+        cx.subscribe_in(
+            &shelf,
+            window,
+            move |this, _, event, window, cx| match *event {
+                ShelfEvent::Saved(id) => this.on_saved(tab, id, cx),
+                ShelfEvent::Open(id) => {
+                    let entry = library.read(cx).get(id);
+                    if let Some(content) = entry.map(|entry| entry.content.clone()) {
+                        this.change(None, window, cx, |this| open(this, content, id));
+                    }
+                }
+            },
+        )
         .detach();
+        shelf
     }
 
     pub(super) fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let gradient = self.gradient.and_then(|id| self.library.read(cx).get(id));
-        let name = gradient.map(|gradient| gradient.name.clone());
-        let palette = self.palette.clone();
-        let view = ExportView::open(palette, name.unwrap_or_default(), self.format, window, cx);
-        cx.subscribe(&view, |this, _, _: &Saved, cx| {
-            this.say(texts(cx).file_saved.into(), None, cx);
+        let name = self.entry_name(Tab::Gradients, cx).unwrap_or_default();
+        self.open_export(Sheet::of_gradient(&self.palette, &name), window, cx);
+    }
+
+    pub(super) fn export_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let name = self.entry_name(Tab::Palettes, cx).unwrap_or_default();
+        let swatches = self.swatches.all().iter();
+        let swatches = swatches.map(|swatch| (swatch.name.as_str(), swatch.color));
+        self.open_export(Sheet::of_swatches(swatches, &name), window, cx);
+    }
+
+    fn open_export(&mut self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) {
+        let view = ExportView::open(sheet, self.format, window, cx);
+        cx.subscribe(&view, |this, _, event, cx| {
+            let text = match event {
+                ExportEvent::Copied => texts(cx).export_copied,
+                ExportEvent::Saved => texts(cx).file_saved,
+            };
+            this.say(text.into(), None, cx);
         })
         .detach();
+    }
+
+    fn keep_step(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(color) = self.palette.colors().get(index).copied() {
+            self.editing = None;
+            self.change(None, window, cx, |this| this.swatches.toggle(color));
+            let last = self.swatches.all().len().saturating_sub(1);
+            self.swatches_scroll.scroll_to_item(last);
+        }
+    }
+
+    fn keep(&mut self, _: &Keep, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(index) = self.ramp.read(cx).active() {
+            self.keep_step(index, window, cx);
+        }
     }
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
@@ -434,6 +598,8 @@ impl Workspace {
         let session = Session {
             palette: self.palette.clone(),
             gradient: self.gradient,
+            swatches: self.swatches.clone(),
+            swatches_id: self.swatches_id,
             format: self.format,
             panel_open: self.panel_open,
         };
@@ -443,9 +609,29 @@ impl Workspace {
     }
 }
 
+/// Met à jour l'entrée ouverte. Rien s'il n'y en a pas, ou plus.
+fn update<T: Content + 'static>(
+    library: &Entity<Library<T>>,
+    id: Option<Id>,
+    content: &T,
+    cx: &mut App,
+) -> io::Result<Option<Id>> {
+    let Some(id) = id else {
+        return Ok(None);
+    };
+    let found = library.update(cx, |library, cx| {
+        cx.notify();
+        library.update(id, content)
+    })?;
+    Ok(found.then_some(id))
+}
+
 impl Render for Workspace {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let inset = if self.panel_open { PANEL_WIDTH } else { 0. };
+        let inset = [
+            if self.panel_open { PANEL_WIDTH } else { 0. },
+            if self.has_palette(cx) { BAR_HEIGHT } else { 0. },
+        ];
         self.ramp.update(cx, |ramp, cx| {
             if ramp.inset != inset {
                 ramp.inset = inset;
@@ -457,10 +643,11 @@ impl Render for Workspace {
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::save_gradient))
-            .on_action(cx.listener(Self::gradients))
+            .on_action(cx.listener(Self::my_colors))
             .on_action(cx.listener(Self::undo))
             .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::copy))
+            .on_action(cx.listener(Self::keep))
             .on_action(cx.listener(Self::toggle_lock))
             .on_action(cx.listener(Self::swap))
             .on_action(cx.listener(Self::help))
@@ -477,12 +664,20 @@ impl Render for Workspace {
                     .items_stretch()
                     .when(self.panel_open, |this| this.child(self.controls(cx)))
                     .child(
-                        div()
-                            .relative()
+                        v_flex()
                             .flex_1()
                             .min_w_0()
-                            .child(self.ramp.clone())
-                            .children(self.toast.clone()),
+                            .child(
+                                div()
+                                    .relative()
+                                    .flex_1()
+                                    .min_h_0()
+                                    .child(self.ramp.clone())
+                                    .children(self.toast.clone()),
+                            )
+                            .when(self.has_palette(cx), |this| {
+                                this.child(self.palette_bar(cx))
+                            }),
                     ),
             )
     }

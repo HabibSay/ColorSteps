@@ -1,10 +1,10 @@
-//! « Mes dégradés » : les dégradés enregistrés sous un nom.
+//! « Mes couleurs » : les dégradés et les palettes enregistrés sous un nom.
 //!
 //! Chaque changement relit le fichier avant de le réécrire : deux fenêtres de
-//! l'application ne s'effacent donc pas leurs dégradés.
+//! l'application ne s'effacent donc rien.
 
-use crate::{palette::Palette, session};
-use serde::{Deserialize, Serialize};
+use crate::{palette::Palette, session, swatches::Swatches};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::{
     fs, io,
@@ -19,90 +19,114 @@ const NAME_LENGTH: usize = 60;
 #[serde(transparent)]
 pub struct Id(u64);
 
+/// Ce que l'on enregistre sous un nom.
+pub trait Content: Clone + Serialize + DeserializeOwned {
+    /// Nom du fichier et de la liste qu'il contient.
+    const LIST: &'static str;
+
+    /// Ramène un contenu lu sur le disque dans les limites de l'application.
+    fn sanitize(&mut self);
+}
+
+impl Content for Palette {
+    const LIST: &'static str = "gradients";
+
+    fn sanitize(&mut self) {
+        self.sanitize();
+    }
+}
+
+impl Content for Swatches {
+    const LIST: &'static str = "palettes";
+
+    fn sanitize(&mut self) {
+        self.sanitize();
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Gradient {
+pub struct Entry<T> {
     pub id: Id,
     pub name: String,
-    pub palette: Palette,
+    pub content: T,
 }
 
 /// Un changement que l'on peut annuler, avec le nom d'avant.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Change {
+pub enum Change<T> {
     Renamed { id: Id, name: String },
     Duplicated { copy: Id, name: String },
-    Deleted { place: usize, gradient: Gradient },
+    Deleted { place: usize, entry: Entry<T> },
 }
 
 #[derive(Debug, Default)]
-pub struct Library {
+pub struct Library<T> {
     path: Option<PathBuf>,
-    gradients: Vec<Gradient>,
-    changes: Vec<Change>,
+    entries: Vec<Entry<T>>,
+    changes: Vec<Change<T>>,
 }
 
-impl Library {
-    /// Sans chemin, rien n'est lu ni écrit.
-    pub fn load(path: Option<PathBuf>) -> Self {
-        let gradients = path.as_deref().map(read).transpose();
-        let gradients = gradients.unwrap_or_else(|error| {
-            eprintln!("dégradés illisibles : {error}");
+impl<T: Content> Library<T> {
+    /// Ouvre la liste rangée dans `folder`. Sans dossier, rien n'est lu ni écrit.
+    pub fn load(folder: Option<&Path>) -> Self {
+        let path = folder.map(|folder| folder.join(T::LIST).with_extension("json"));
+        let entries = path.as_deref().map(read).transpose();
+        let entries = entries.unwrap_or_else(|error| {
+            eprintln!("{} illisible : {error}", T::LIST);
             None
         });
         Self {
             path,
-            gradients: gradients.unwrap_or_default().0,
+            entries: entries.unwrap_or_default().0,
             changes: Vec::new(),
         }
     }
 
     /// Reprend ce qu'une autre fenêtre a pu enregistrer.
     pub fn reload(&mut self) {
-        if let Some(Ok((gradients, _))) = self.path.as_deref().map(read) {
-            self.gradients = gradients;
+        if let Some(Ok((entries, _))) = self.path.as_deref().map(read) {
+            self.entries = entries;
         }
     }
 
     /// Du plus récent au plus ancien.
-    pub fn gradients(&self) -> &[Gradient] {
-        &self.gradients
+    pub fn entries(&self) -> &[Entry<T>] {
+        &self.entries
     }
 
-    pub fn get(&self, id: Id) -> Option<&Gradient> {
-        self.gradients.iter().find(|gradient| gradient.id == id)
+    pub fn get(&self, id: Id) -> Option<&Entry<T>> {
+        self.entries.iter().find(|entry| entry.id == id)
     }
 
     /// Ce que `undo` annulera.
-    pub fn last_change(&self) -> Option<&Change> {
+    pub fn last_change(&self) -> Option<&Change<T>> {
         self.changes.last()
     }
 
-    /// Enregistre un nouveau dégradé, avec un numéro si le nom est déjà pris.
+    /// Enregistre une nouvelle entrée, avec un numéro si le nom est déjà pris.
     /// Rien si le nom est vide.
-    pub fn add(&mut self, name: &str, palette: &Palette) -> io::Result<Option<Id>> {
+    pub fn add(&mut self, name: &str, content: &T) -> io::Result<Option<Id>> {
         let name = clean(name);
         if name.is_empty() {
             return Ok(None);
         }
-        self.write(|gradients| {
-            let id = new_id(gradients);
-            let gradient = Gradient {
+        self.write(|entries| {
+            let id = new_id(entries);
+            let entry = Entry {
                 id,
-                name: free_name(gradients, name, None),
-                palette: palette.clone(),
+                name: free_name(entries, name, None),
+                content: content.clone(),
             };
-            gradients.insert(0, gradient);
+            entries.insert(0, entry);
             Some(id)
         })
     }
 
-    /// Remplace les couleurs d'un dégradé. Faux s'il n'existe plus.
-    pub fn update(&mut self, id: Id, palette: &Palette) -> io::Result<bool> {
-        let found = self.write(|gradients| {
-            let found = gradients.iter_mut().find(|gradient| gradient.id == id);
-            found
-                .map(|gradient| gradient.palette = palette.clone())
-                .is_some()
+    /// Remplace le contenu d'une entrée. Faux si elle n'existe plus.
+    pub fn update(&mut self, id: Id, content: &T) -> io::Result<bool> {
+        let found = self.write(|entries| {
+            let found = entries.iter_mut().find(|entry| entry.id == id);
+            found.map(|entry| entry.content = content.clone()).is_some()
         })?;
         // Annuler la copie effacerait ce qu'on vient d'y enregistrer.
         self.changes
@@ -110,40 +134,40 @@ impl Library {
         Ok(found)
     }
 
-    /// Change le nom, avec un numéro si un autre dégradé le porte.
+    /// Change le nom, avec un numéro si une autre entrée le porte.
     pub fn rename(&mut self, id: Id, name: &str) -> io::Result<()> {
         let name = clean(name);
-        if name.is_empty() || self.get(id).is_some_and(|gradient| gradient.name == name) {
+        if name.is_empty() || self.get(id).is_some_and(|entry| entry.name == name) {
             return Ok(());
         }
-        self.change(|gradients| {
-            let place = place(gradients, id)?;
-            let name = free_name(gradients, name, Some(id));
-            let name = std::mem::replace(&mut gradients[place].name, name);
+        self.change(|entries| {
+            let place = place(entries, id)?;
+            let name = free_name(entries, name, Some(id));
+            let name = std::mem::replace(&mut entries[place].name, name);
             Some(Change::Renamed { id, name })
         })
     }
 
     pub fn duplicate(&mut self, id: Id) -> io::Result<()> {
-        self.change(|gradients| {
-            let place = place(gradients, id)?;
-            let Gradient { name, palette, .. } = gradients[place].clone();
-            let copy = new_id(gradients);
-            let gradient = Gradient {
+        self.change(|entries| {
+            let place = place(entries, id)?;
+            let Entry { name, content, .. } = entries[place].clone();
+            let copy = new_id(entries);
+            let entry = Entry {
                 id: copy,
-                name: free_name(gradients, name.clone(), None),
-                palette,
+                name: free_name(entries, name.clone(), None),
+                content,
             };
-            gradients.insert(place + 1, gradient);
+            entries.insert(place + 1, entry);
             Some(Change::Duplicated { copy, name })
         })
     }
 
     pub fn delete(&mut self, id: Id) -> io::Result<()> {
-        self.change(|gradients| {
-            let place = place(gradients, id)?;
-            let gradient = gradients.remove(place);
-            Some(Change::Deleted { place, gradient })
+        self.change(|entries| {
+            let place = place(entries, id)?;
+            let entry = entries.remove(place);
+            Some(Change::Deleted { place, entry })
         })
     }
 
@@ -152,21 +176,18 @@ impl Library {
         let Some(change) = self.changes.last().cloned() else {
             return Ok(());
         };
-        self.write(|gradients| match change {
+        self.write(|entries| match change {
             Change::Renamed { id, name } => {
                 // L'ancien nom a pu être repris entre-temps.
-                let name = free_name(gradients, name, Some(id));
-                if let Some(place) = place(gradients, id) {
-                    gradients[place].name = name;
+                let name = free_name(entries, name, Some(id));
+                if let Some(place) = place(entries, id) {
+                    entries[place].name = name;
                 }
             }
-            Change::Duplicated { copy, .. } => gradients.retain(|gradient| gradient.id != copy),
-            Change::Deleted {
-                place,
-                mut gradient,
-            } => {
-                gradient.name = free_name(gradients, gradient.name, None);
-                gradients.insert(place.min(gradients.len()), gradient);
+            Change::Duplicated { copy, .. } => entries.retain(|entry| entry.id != copy),
+            Change::Deleted { place, mut entry } => {
+                entry.name = free_name(entries, entry.name, None);
+                entries.insert(place.min(entries.len()), entry);
             }
         })?;
         self.changes.pop();
@@ -175,7 +196,7 @@ impl Library {
 
     fn change(
         &mut self,
-        change: impl FnOnce(&mut Vec<Gradient>) -> Option<Change>,
+        change: impl FnOnce(&mut Vec<Entry<T>>) -> Option<Change<T>>,
     ) -> io::Result<()> {
         let change = self.write(change)?;
         self.changes.extend(change);
@@ -183,72 +204,72 @@ impl Library {
     }
 
     /// En cas d'échec, rien ne change, ni ici ni sur le disque.
-    fn write<R>(&mut self, change: impl FnOnce(&mut Vec<Gradient>) -> R) -> io::Result<R> {
+    fn write<R>(&mut self, change: impl FnOnce(&mut Vec<Entry<T>>) -> R) -> io::Result<R> {
         let Some(path) = &self.path else {
-            return Ok(change(&mut self.gradients));
+            return Ok(change(&mut self.entries));
         };
-        let (mut gradients, damaged) = read(path)?;
+        let (mut entries, damaged) = read(path)?;
         if damaged {
             let now = SystemTime::now().duration_since(UNIX_EPOCH);
-            let copy = format!("gradients-{}.json", now.unwrap_or_default().as_secs());
+            let copy = format!("{}-{}.json", T::LIST, now.unwrap_or_default().as_secs());
             fs::copy(path, path.with_file_name(copy))?;
         }
-        let result = change(&mut gradients);
-        session::write(path, &serde_json::json!({ "gradients": gradients }))?;
-        self.gradients = gradients;
+        let result = change(&mut entries);
+        session::write(path, &serde_json::json!({ T::LIST: entries }))?;
+        self.entries = entries;
         Ok(result)
     }
 }
 
-/// Les dégradés lisibles, et s'il a fallu en laisser.
-fn read(path: &Path) -> io::Result<(Vec<Gradient>, bool)> {
+/// Les entrées lisibles, et s'il a fallu en laisser.
+fn read<T: Content>(path: &Path) -> io::Result<(Vec<Entry<T>>, bool)> {
     let bytes = match fs::read(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Default::default()),
         bytes => bytes?,
     };
     let file: Value = serde_json::from_slice(&bytes).unwrap_or_default();
-    let Some(list) = file["gradients"].as_array() else {
+    let Some(list) = file[T::LIST].as_array() else {
         return Ok((Vec::new(), true));
     };
-    let gradients: Vec<_> = list
+    let entries: Vec<_> = list
         .iter()
-        .filter_map(|gradient| Gradient::deserialize(gradient).ok())
-        .map(|mut gradient| {
-            gradient.palette.sanitize();
-            gradient
+        .filter_map(|entry| Entry::<T>::deserialize(entry).ok())
+        .map(|mut entry| {
+            entry.content.sanitize();
+            entry
         })
         .collect();
-    let damaged = gradients.len() < list.len();
-    Ok((gradients, damaged))
+    let damaged = entries.len() < list.len();
+    Ok((entries, damaged))
 }
 
-fn place(gradients: &[Gradient], id: Id) -> Option<usize> {
-    gradients.iter().position(|gradient| gradient.id == id)
+fn place<T>(entries: &[Entry<T>], id: Id) -> Option<usize> {
+    entries.iter().position(|entry| entry.id == id)
 }
 
-fn new_id(gradients: &[Gradient]) -> Id {
+fn new_id<T>(entries: &[Entry<T>]) -> Id {
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let mut id = Id(now.unwrap_or_default().as_nanos() as u64);
-    while place(gradients, id).is_some() {
+    while place(entries, id).is_some() {
         id.0 += 1;
     }
     id
 }
 
 /// Une seule ligne, sans espaces en trop.
-fn clean(name: &str) -> String {
+pub fn clean(name: &str) -> String {
     let words: Vec<_> = name.split_whitespace().collect();
     let short: String = words.join(" ").chars().take(NAME_LENGTH).collect();
     short.trim_end().to_owned()
 }
 
-/// Le nom s'il est libre, sinon « nom 2 », « nom 3 »… `own` est le dégradé que
-/// l'on renomme : son propre nom ne le gêne pas.
-fn free_name(gradients: &[Gradient], name: String, own: Option<Id>) -> String {
+/// Le nom s'il est libre, sinon « nom 2 », « nom 3 »… `own` est l'entrée que
+/// l'on renomme : son propre nom ne la gêne pas.
+fn free_name<T>(entries: &[Entry<T>], name: String, own: Option<Id>) -> String {
     let taken = |name: &str| {
-        gradients
+        entries
             .iter()
-            .any(|gradient| gradient.name == name && Some(gradient.id) != own)
+            .any(|entry| entry.name == name && Some(entry.id) != own)
     };
     if !taken(&name) {
         return name;
@@ -275,58 +296,59 @@ mod tests {
         palette
     }
 
-    fn names(library: &Library) -> Vec<&str> {
-        let gradients = library.gradients().iter();
-        gradients.map(|gradient| gradient.name.as_str()).collect()
+    fn names(library: &Library<Palette>) -> Vec<&str> {
+        let entries = library.entries().iter();
+        entries.map(|entry| entry.name.as_str()).collect()
     }
 
-    fn add(library: &mut Library, name: &str) -> Id {
+    fn add(library: &mut Library<Palette>, name: &str) -> Id {
         library.add(name, &gray(5)).unwrap().unwrap()
     }
 
     /// Une bibliothèque sur le disque, et son dossier à garder jusqu'au bout.
-    fn on_disk() -> (Library, PathBuf, tempfile::TempDir) {
+    fn on_disk() -> (Library<Palette>, PathBuf, tempfile::TempDir) {
         let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("nested").join("gradients.json");
-        (Library::load(Some(path.clone())), path, folder)
+        let nested = folder.path().join("nested");
+        let library = Library::load(Some(&nested));
+        (library, nested.join("gradients.json"), folder)
     }
 
     #[test]
     fn gradients_come_back_with_their_locks() {
         let (mut library, path, _folder) = on_disk();
-        assert!(library.gradients().is_empty());
+        assert!(library.entries().is_empty());
         let mut palette = gray(9);
         palette.set_step_color(4, Rgb::new(255, 0, 0));
         library.add("  Océan \n du soir ", &palette).unwrap();
         add(&mut library, "Second");
         assert_eq!(library.add(" \n", &palette).unwrap(), None);
 
-        let again = Library::load(Some(path));
+        let again = Library::<Palette>::load(path.parent());
         assert_eq!(names(&again), ["Second", "Océan du soir"]);
-        assert_eq!(again.gradients()[1].palette, palette);
-        assert_eq!(again.gradients(), library.gradients());
+        assert_eq!(again.entries()[1].content, palette);
+        assert_eq!(again.entries(), library.entries());
     }
 
     #[test]
     fn updating_changes_only_the_colors() {
-        let mut library = Library::default();
+        let mut library = Library::<Palette>::default();
         let id = add(&mut library, "Océan");
         add(&mut library, "Autre");
         assert!(library.update(id, &gray(7)).unwrap());
         assert_eq!(names(&library), ["Autre", "Océan"]);
-        assert_eq!(library.get(id).unwrap().palette, gray(7));
+        assert_eq!(library.get(id).unwrap().content, gray(7));
         library.delete(id).unwrap();
         assert!(!library.update(id, &gray(3)).unwrap());
     }
 
     #[test]
     fn names_stay_unique() {
-        let mut library = Library::default();
+        let mut library = Library::<Palette>::default();
         let id = add(&mut library, "Océan");
         library.duplicate(id).unwrap();
-        library.duplicate(library.gradients()[1].id).unwrap();
+        library.duplicate(library.entries()[1].id).unwrap();
         assert_eq!(names(&library), ["Océan", "Océan 2", "Océan 3"]);
-        let last = library.gradients()[2].id;
+        let last = library.entries()[2].id;
         library.rename(last, "Océan").unwrap();
         assert_eq!(library.get(last).unwrap().name, "Océan 3");
         add(&mut library, "Océan");
@@ -335,23 +357,23 @@ mod tests {
 
     #[test]
     fn every_change_can_be_undone() {
-        let mut library = Library::default();
+        let mut library = Library::<Palette>::default();
         let id = add(&mut library, "C");
         add(&mut library, "B");
         library.rename(id, " C ").unwrap();
         library.rename(id, "").unwrap();
         assert_eq!(library.last_change(), None, "rien n'a changé");
 
-        let mut before = vec![library.gradients().to_vec()];
+        let mut before = vec![library.entries().to_vec()];
         library.duplicate(id).unwrap();
-        before.push(library.gradients().to_vec());
+        before.push(library.entries().to_vec());
         library.rename(id, "Z").unwrap();
-        before.push(library.gradients().to_vec());
+        before.push(library.entries().to_vec());
         library.delete(id).unwrap();
         while let Some(expected) = before.pop() {
-            assert_ne!(library.gradients(), expected);
+            assert_ne!(library.entries(), expected);
             library.undo().unwrap();
-            assert_eq!(library.gradients(), expected);
+            assert_eq!(library.entries(), expected);
         }
         library.undo().unwrap();
         assert_eq!(names(&library), ["B", "C"]);
@@ -359,17 +381,17 @@ mod tests {
 
     #[test]
     fn undoing_never_loses_a_later_save() {
-        let mut library = Library::default();
+        let mut library = Library::<Palette>::default();
         let id = add(&mut library, "Océan");
         library.rename(id, "Mer").unwrap();
         library.duplicate(id).unwrap();
-        let copy = library.gradients()[1].id;
+        let copy = library.entries()[1].id;
         library.update(id, &gray(7)).unwrap();
         library.update(copy, &gray(9)).unwrap();
         library.undo().unwrap();
         assert_eq!(names(&library), ["Océan", "Mer 2"]);
-        assert_eq!(library.get(id).unwrap().palette, gray(7));
-        assert_eq!(library.get(copy).unwrap().palette, gray(9));
+        assert_eq!(library.get(id).unwrap().content, gray(7));
+        assert_eq!(library.get(copy).unwrap().content, gray(9));
 
         // Le nom d'un dégradé supprimé a été repris.
         library.delete(id).unwrap();
@@ -381,7 +403,7 @@ mod tests {
     #[test]
     fn two_windows_keep_each_other_s_gradients() {
         let (mut one, path, _folder) = on_disk();
-        let mut two = Library::load(Some(path));
+        let mut two = Library::<Palette>::load(path.parent());
         let first = add(&mut one, "Première");
         add(&mut two, "Seconde");
         assert_eq!(names(&two), ["Seconde", "Première"]);
@@ -395,7 +417,7 @@ mod tests {
 
     #[test]
     fn a_damaged_file_is_set_aside_before_being_written() {
-        let good = r##"{"id": 1, "name": "Bon", "palette": {"from": "#FF0000", "steps": 900}}"##;
+        let good = r##"{"id": 1, "name": "Bon", "content": {"from": "#FF0000", "steps": 900}}"##;
         for (text, kept) in [
             ("{".to_owned(), vec![]),
             ("[]".to_owned(), vec![]),
@@ -412,7 +434,7 @@ mod tests {
             };
             fs::create_dir_all(parent).unwrap();
             fs::write(&path, &text).unwrap();
-            let mut library = Library::load(Some(path.clone()));
+            let mut library = Library::load(path.parent());
             assert_eq!(names(&library), kept);
             assert_eq!(files().len(), 1, "lire ne change rien");
 
@@ -437,6 +459,25 @@ mod tests {
         assert!(library.add("Autre", &gray(5)).is_err());
         assert_eq!(names(&library), ["Mer"]);
         assert!(library.last_change().is_some());
+    }
+
+    #[test]
+    fn palettes_have_their_own_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut swatches = Swatches::default();
+        swatches.toggle(Rgb::BLACK);
+        swatches.rename(Rgb::BLACK, "texte");
+        let mut library = Library::load(Some(folder.path()));
+        library.add("Mon site", &swatches).unwrap();
+        assert!(
+            Library::<Palette>::load(Some(folder.path()))
+                .entries()
+                .is_empty()
+        );
+        let again = Library::<Swatches>::load(Some(folder.path()));
+        assert_eq!(again.entries()[0].content, swatches);
+        let text = fs::read_to_string(folder.path().join("palettes.json")).unwrap();
+        assert!(text.contains(r##""color": "#000000""##), "{text}");
     }
 
     #[test]

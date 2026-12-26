@@ -15,7 +15,7 @@ pub mod export;
 pub mod palette;
 
 use color::{Format, Mode, Rgb, contrast, ink, parse};
-use export::Export;
+use export::{Export, Sheet};
 use palette::{Palette, StepKind};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -94,9 +94,10 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
             (mode.id(), palette.colors())
         })
         .collect();
+    let sheet = Sheet::of_gradient(&palette, "");
     let exports = Export::ALL
         .into_iter()
-        .map(|export| (export.label(), export.write(&palette, format, "")))
+        .map(|export| (export.label(), export.write(&sheet, format)))
         .collect();
     serde_json::to_vec(&Reply {
         steps,

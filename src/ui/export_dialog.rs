@@ -3,14 +3,13 @@
 use super::{controls::segmented, texts, theme::DANGER_TEXT};
 use crate::{
     color::Format,
-    export::{Export, slug},
+    export::{Export, Sheet},
     files::File,
-    palette::Palette,
 };
 use anyhow::{Context as _, bail};
 use gpui_kit::{
     Anchor, AppContext, ClipboardItem, Context, Entity, EventEmitter, IntoElement, ParentElement,
-    Render, SharedString, Styled, Task, TestSupportExt, Window,
+    Render, SharedString, Styled, TestSupportExt, Window,
     assets::IconName,
     component::{
         ActiveTheme, WindowExt,
@@ -23,68 +22,55 @@ use gpui_kit::{
     prelude::*,
     px, rgb,
 };
-use std::{path::PathBuf, time::Duration};
+use std::path::PathBuf;
 
-/// Le fichier a été enregistré.
-pub struct Saved;
-
-pub struct ExportView {
-    palette: Palette,
-    /// Celui du dégradé ouvert, ou vide.
-    name: String,
-    format: Format,
-    kind: Export,
-    copied: bool,
-    error: Option<SharedString>,
-    reset: Option<Task<()>>,
+/// Ce qui vient d'aboutir, à annoncer.
+pub enum ExportEvent {
+    Copied,
+    Saved,
 }
 
-impl EventEmitter<Saved> for ExportView {}
+pub struct ExportView {
+    sheet: Sheet,
+    format: Format,
+    kind: Export,
+    error: Option<SharedString>,
+}
+
+impl EventEmitter<ExportEvent> for ExportView {}
 
 impl ExportView {
     pub fn open(
-        palette: Palette,
-        name: String,
+        sheet: Sheet,
         format: Format,
         window: &mut Window,
         cx: &mut gpui_kit::App,
     ) -> Entity<Self> {
+        let title = if sheet.is_gradient() {
+            texts(cx).export_title
+        } else {
+            texts(cx).export_palette
+        };
         let view = cx.new(|_| Self {
-            palette,
-            name,
+            kind: Export::kinds(&sheet)[0],
+            sheet,
             format,
-            kind: Export::Css,
-            copied: false,
             error: None,
-            reset: None,
         });
         let content = view.clone();
-        window.open_dialog(cx, move |dialog, _, cx| {
-            dialog
-                .title(texts(cx).export_title)
-                .w(px(640.))
-                .child(content.clone())
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog.title(title).w(px(640.)).child(content.clone())
         });
         view
     }
 
     fn text(&self) -> String {
-        self.kind.write(&self.palette, self.format, &self.name)
+        self.kind.write(&self.sheet, self.format)
     }
 
-    fn copy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn copy(&mut self, cx: &mut Context<Self>) {
         cx.write_to_clipboard(ClipboardItem::new_string(self.text()));
-        self.copied = true;
-        self.reset = Some(cx.spawn_in(window, async move |this, cx| {
-            cx.background_executor()
-                .timer(Duration::from_millis(1500))
-                .await;
-            _ = this.update(cx, |this, cx| {
-                this.copied = false;
-                cx.notify();
-            });
-        }));
-        cx.notify();
+        cx.emit(ExportEvent::Copied);
     }
 
     fn save(&mut self, file: File, window: &mut Window, cx: &mut Context<Self>) {
@@ -97,14 +83,11 @@ impl ExportView {
         let folder = folder
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."));
-        let name = self.name.clone();
-        let suggested = format!(
-            "{}.{}",
-            slug(&name).as_deref().unwrap_or("colorsteps"),
-            file.extension()
-        );
+        let name = self.sheet.slug();
+        let name = name.as_deref().unwrap_or("colorsteps");
+        let suggested = format!("{name}.{}", file.extension());
         let path = cx.prompt_for_new_path(&folder, Some(&suggested));
-        let colors = self.palette.colors();
+        let sheet = self.sheet.clone();
         cx.spawn_in(window, async move |this, cx| {
             let saved = async {
                 let path = match path.await {
@@ -121,7 +104,7 @@ impl ExportView {
                 cx.background_executor()
                     .spawn(async move {
                         let path = with_extension(path, file.extension());
-                        std::fs::write(&path, file.write(&colors, &name)?)
+                        std::fs::write(&path, file.write(&sheet)?)
                             .with_context(|| format!("{}", path.display()))
                     })
                     .await?;
@@ -130,7 +113,7 @@ impl ExportView {
             .await;
             _ = this.update_in(cx, |this, window, cx| match saved {
                 Ok(true) => {
-                    cx.emit(Saved);
+                    cx.emit(ExportEvent::Saved);
                     window.close_dialog(cx);
                 }
                 Ok(false) => {}
@@ -169,12 +152,13 @@ impl Render for ExportView {
             .pt_2()
             .child(segmented(
                 "export-kind",
-                Export::ALL.map(|kind| (kind, kind.label())),
+                Export::kinds(&self.sheet)
+                    .iter()
+                    .map(|kind| (*kind, kind.label())),
                 self.kind,
                 cx,
                 cx.listener(|this, kind: &Export, _, cx| {
                     this.kind = *kind;
-                    this.copied = false;
                     cx.notify();
                 }),
             ))
@@ -230,17 +214,9 @@ impl Render for ExportView {
                     .child(
                         Button::new("export-copy")
                             .primary()
-                            .icon(if self.copied {
-                                IconName::Check
-                            } else {
-                                IconName::Copy
-                            })
-                            .label(if self.copied {
-                                texts.copied
-                            } else {
-                                texts.copy
-                            })
-                            .on_click(cx.listener(|this, _, window, cx| this.copy(window, cx))),
+                            .icon(IconName::Copy)
+                            .label(texts.copy)
+                            .on_click(cx.listener(|this, _, _, cx| this.copy(cx))),
                     ),
             )
     }

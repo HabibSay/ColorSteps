@@ -199,17 +199,19 @@ fn section(title: &'static str, cx: &App) -> gpui_kit::Div {
 }
 
 /// Choix exclusif dont toutes les options sont visibles.
-pub(super) fn segmented<T, F, const N: usize>(
+pub(super) fn segmented<T, F, I>(
     id: &'static str,
-    options: [(T, &'static str); N],
+    options: I,
     selected: T,
     cx: &App,
     on_select: F,
-) -> impl IntoElement + use<T, F, N>
+) -> impl IntoElement + use<T, F, I>
 where
     T: Copy + PartialEq + 'static,
     F: Fn(&T, &mut Window, &mut App) + 'static,
+    I: IntoIterator<Item = (T, &'static str)>,
 {
+    let (values, labels): (Vec<T>, Vec<_>) = options.into_iter().unzip();
     let idle = cx.theme().muted_foreground;
     ToggleGroup::new(id)
         .single()
@@ -217,8 +219,8 @@ where
         .outline()
         .small()
         .w_full()
-        .children(options.map(|(value, label)| {
-            let checked = value == selected;
+        .children(labels.into_iter().zip(&values).map(|(label, value)| {
+            let checked = *value == selected;
             Toggle::new(SharedString::from(format!("{id}-{label}")))
                 .label(label)
                 .checked(checked)
@@ -226,7 +228,7 @@ where
                 .when(!checked, |this| this.text_color(idle))
         }))
         .on_click(move |checks, window, cx| {
-            if let Some(value) = pressed(&options.map(|(value, _)| value), checks) {
+            if let Some(value) = pressed(&values, checks) {
                 on_select(&value, window, cx);
             }
         })

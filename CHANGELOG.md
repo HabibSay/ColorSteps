@@ -17,6 +17,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   files. Several gradients can then live in the same project. Without a name,
   exports don't change.
 
+### Changed
+- The message after a copy is easy to notice: larger, light on the dark window,
+  centered at the bottom, with the copied color and a check mark. It also appears
+  over the export window.
+
 ## [1.2.0] - not published yet
 
 ### Added

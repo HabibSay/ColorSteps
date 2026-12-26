@@ -1,16 +1,21 @@
-//! « Mes dégradés » : enregistrer sous un nom, retrouver et ranger.
+//! « Mes couleurs » : les dégradés et les palettes, à enregistrer sous un nom, à
+//! retrouver et à ranger.
 
 use super::{
-    Undo, texts,
+    Undo,
+    controls::segmented,
+    texts,
+    texts::Texts,
     theme::{DANGER_TEXT, paint},
 };
 use crate::{
     color::Rgb,
-    library::{Change, Id, Library},
+    library::{Change, Content, Id, Library},
     palette::Palette,
+    swatches::Swatches,
 };
 use gpui_kit::{
-    AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
+    App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, TestSupportExt, Window,
     assets::IconName,
     component::{
@@ -34,16 +39,139 @@ pub const OUTSIDE_INPUT: &str = "ColorStepsLibrary && !Input";
 /// Hauteur d'une ligne de la liste.
 const ROW: f32 = 44.;
 
-pub enum LibraryEvent {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Gradients,
+    Palettes,
+}
+
+pub enum ShelfEvent {
     Open(Id),
     Saved(Id),
 }
 
-pub struct LibraryView {
-    library: Entity<Library>,
-    /// Le dégradé à l'écran, que l'on peut enregistrer.
-    palette: Palette,
-    /// Celui de la liste dont il vient.
+/// Ce que la fenêtre sait montrer.
+pub trait Shown: Content + 'static {
+    fn colors(&self) -> Vec<Rgb>;
+    /// Ce qui s'affiche dans le nom encore vide.
+    fn name_example(texts: &Texts) -> &'static str;
+    /// Ce qu'il faut faire quand rien n'est enregistré.
+    fn hint(&self, texts: &Texts) -> &'static str;
+}
+
+impl Shown for Palette {
+    fn colors(&self) -> Vec<Rgb> {
+        self.colors()
+    }
+
+    fn name_example(texts: &Texts) -> &'static str {
+        texts.gradient_name_example
+    }
+
+    fn hint(&self, texts: &Texts) -> &'static str {
+        texts.no_gradients
+    }
+}
+
+impl Shown for Swatches {
+    fn colors(&self) -> Vec<Rgb> {
+        self.colors()
+    }
+
+    fn name_example(texts: &Texts) -> &'static str {
+        texts.palette_name_example
+    }
+
+    fn hint(&self, texts: &Texts) -> &'static str {
+        if self.is_empty() {
+            texts.no_colors
+        } else {
+            texts.no_palettes
+        }
+    }
+}
+
+/// La fenêtre et ses deux onglets.
+pub struct LibraryDialog {
+    tab: Tab,
+    pub gradients: Entity<Shelf<Palette>>,
+    pub palettes: Entity<Shelf<Swatches>>,
+}
+
+impl LibraryDialog {
+    /// `naming` place le curseur dans le nom, pour enregistrer aussitôt.
+    pub fn open(
+        tab: Tab,
+        naming: bool,
+        gradients: Entity<Shelf<Palette>>,
+        palettes: Entity<Shelf<Swatches>>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let view = cx.new(|_| Self {
+            tab,
+            gradients,
+            palettes,
+        });
+        let opening = Cell::new(true);
+        window.open_dialog(cx, move |dialog, window, cx| {
+            if opening.replace(false) {
+                view.update(cx, |this, cx| this.focus(naming, window, cx));
+            }
+            dialog
+                .title(texts(cx).my_colors)
+                .w(px(520.))
+                // Entrée valide un nom ; elle ne ferme pas la fenêtre.
+                .on_ok(|_, _, _| false)
+                .child(view.clone())
+        });
+    }
+
+    fn focus(&self, naming: bool, window: &mut Window, cx: &mut Context<Self>) {
+        match self.tab {
+            Tab::Gradients => self.gradients.update(cx, |shelf, cx| {
+                shelf.focus(naming, window, cx);
+            }),
+            Tab::Palettes => self.palettes.update(cx, |shelf, cx| {
+                shelf.focus(naming, window, cx);
+            }),
+        }
+    }
+}
+
+impl Render for LibraryDialog {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let texts = texts(cx);
+        v_flex()
+            .gap_4()
+            .pt_2()
+            .child(segmented(
+                "library-tab",
+                [
+                    (Tab::Gradients, texts.gradients),
+                    (Tab::Palettes, texts.palettes),
+                ],
+                self.tab,
+                cx,
+                cx.listener(|this, tab: &Tab, window, cx| {
+                    this.tab = *tab;
+                    this.focus(false, window, cx);
+                    cx.notify();
+                }),
+            ))
+            .child(match self.tab {
+                Tab::Gradients => self.gradients.clone().into_any_element(),
+                Tab::Palettes => self.palettes.clone().into_any_element(),
+            })
+    }
+}
+
+/// Un onglet : ce qui est à l'écran, puis ce qui est enregistré.
+pub struct Shelf<T: Shown> {
+    library: Entity<Library<T>>,
+    /// Ce qui est à l'écran, que l'on peut enregistrer.
+    content: T,
+    /// L'entrée de la liste dont il vient.
     current: Option<Id>,
     name: Entity<InputState>,
     renaming: Option<Renaming>,
@@ -58,85 +186,66 @@ struct Renaming {
     _events: Subscription,
 }
 
-impl EventEmitter<LibraryEvent> for LibraryView {}
+impl<T: Shown> EventEmitter<ShelfEvent> for Shelf<T> {}
 
-impl LibraryView {
-    /// `naming` place le curseur dans le nom, pour enregistrer aussitôt.
-    pub fn open(
-        library: Entity<Library>,
-        palette: Palette,
+impl<T: Shown> Shelf<T> {
+    pub fn new(
+        library: Entity<Library<T>>,
+        content: T,
         current: Option<Id>,
-        naming: bool,
         window: &mut Window,
-        cx: &mut gpui_kit::App,
-    ) -> Entity<Self> {
+        cx: &mut Context<Self>,
+    ) -> Self {
         library.update(cx, |library, _| library.reload());
-        let view = cx.new(|cx| {
-            let known = current.and_then(|id| library.read(cx).get(id));
-            let known = known.map(|gradient| gradient.name.clone());
-            let name = cx.new(|cx| {
-                InputState::new(window, cx)
-                    .placeholder(texts(cx).name_example)
-                    .default_value(known.unwrap_or_default())
+        let known = current.and_then(|id| library.read(cx).get(id));
+        let known = known.map(|entry| entry.name.clone());
+        let name = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(T::name_example(texts(cx)))
+                .default_value(known.unwrap_or_default())
+        });
+        let _name_events =
+            cx.subscribe_in(&name, window, |this, _, event, window, cx| match event {
+                InputEvent::PressEnter { .. } => this.save(window, cx),
+                InputEvent::Change => cx.notify(),
+                _ => {}
             });
-            let _name_events = cx.subscribe_in(
-                &name,
-                window,
-                |this: &mut Self, _, event, window, cx| match event {
-                    InputEvent::PressEnter { .. } => this.save(window, cx),
-                    InputEvent::Change => cx.notify(),
-                    _ => {}
-                },
-            );
-            Self {
-                library,
-                palette,
-                current,
-                name,
-                renaming: None,
-                error: None,
-                focus: cx.focus_handle(),
-                _name_events,
-            }
-        });
-        let content = view.clone();
-        let opening = Cell::new(true);
-        window.open_dialog(cx, move |dialog, window, cx| {
-            if opening.replace(false) {
-                let view = content.read(cx);
-                let (name, focus) = (view.name.clone(), view.focus.clone());
-                if naming {
-                    name.update(cx, |name, cx| name.focus(window, cx));
-                } else {
-                    focus.focus(window, cx);
-                }
-            }
-            dialog
-                .title(texts(cx).my_gradients)
-                .w(px(520.))
-                // Entrée valide un nom ; elle ne ferme pas la fenêtre.
-                .on_ok(|_, _, _| false)
-                .child(content.clone())
-        });
-        view
+        Self {
+            library,
+            content,
+            current,
+            name,
+            renaming: None,
+            error: None,
+            focus: cx.focus_handle(),
+            _name_events,
+        }
+    }
+
+    fn focus(&self, naming: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if naming {
+            self.name.update(cx, |name, cx| name.focus(window, cx));
+        } else {
+            self.focus.focus(window, cx);
+        }
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let name = self.name.read(cx).value();
         let current = self.current.filter(|id| {
-            let gradient = self.library.read(cx).get(*id);
-            gradient.is_some_and(|gradient| gradient.name == name.trim())
+            let entry = self.library.read(cx).get(*id);
+            entry.is_some_and(|entry| entry.name == name.trim())
         });
         let saved = self.library.update(cx, |library, cx| {
             cx.notify();
             match current {
-                Some(id) if library.update(id, &self.palette)? => Ok(Some(id)),
-                _ => library.add(&name, &self.palette),
+                Some(id) if library.update(id, &self.content)? => Ok(Some(id)),
+                _ => library.add(&name, &self.content),
             }
         });
         match saved {
             Ok(Some(id)) => {
-                self.close_with(LibraryEvent::Saved(id), window, cx);
+                self.close_with(ShelfEvent::Saved(id), window, cx);
             }
             Ok(None) => {}
             Err(error) => self.fail(&error, cx),
@@ -145,13 +254,13 @@ impl LibraryView {
 
     /// Ferme après avoir prévenu : un évènement émis par une vue déjà fermée se
     /// perd.
-    fn close_with(&mut self, event: LibraryEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn close_with(&mut self, event: ShelfEvent, window: &mut Window, cx: &mut Context<Self>) {
         cx.emit(event);
         cx.defer_in(window, |_, window, cx| window.close_dialog(cx));
     }
 
     fn fail(&mut self, error: &io::Error, cx: &mut Context<Self>) {
-        self.error = Some((texts(cx).gradients_not_saved)(&error.to_string()).into());
+        self.error = Some((texts(cx).not_saved)(&error.to_string()).into());
         cx.notify();
     }
 
@@ -161,7 +270,7 @@ impl LibraryView {
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-        change: impl FnOnce(&mut Library) -> io::Result<()>,
+        change: impl FnOnce(&mut Library<T>) -> io::Result<()>,
     ) {
         self.focus.focus(window, cx);
         self.apply(cx, change);
@@ -170,7 +279,7 @@ impl LibraryView {
     fn apply(
         &mut self,
         cx: &mut Context<Self>,
-        change: impl FnOnce(&mut Library) -> io::Result<()>,
+        change: impl FnOnce(&mut Library<T>) -> io::Result<()>,
     ) {
         self.renaming = None;
         self.error = None;
@@ -185,10 +294,10 @@ impl LibraryView {
     }
 
     fn start_renaming(&mut self, id: Id, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(gradient) = self.library.read(cx).get(id) else {
+        let Some(entry) = self.library.read(cx).get(id) else {
             return;
         };
-        let name = gradient.name.clone();
+        let name = entry.name.clone();
         let input = cx.new(|cx| InputState::new(window, cx).default_value(name));
         input.update(cx, |input, cx| {
             input.focus(window, cx);
@@ -225,20 +334,20 @@ impl LibraryView {
         self.change(window, cx, Library::undo);
     }
 
-    fn save_row(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn save_row(&self, cx: &mut Context<Self>) -> impl IntoElement + use<T> {
         let texts = texts(cx);
         h_flex()
             .gap_3()
-            .child(strip(&self.palette.colors()))
+            .child(strip(&self.content.colors()))
             .child(
                 div().flex_1().min_w_0().child(
                     Input::new(&self.name)
-                        .id("gradient-name")
-                        .aria_label(texts.gradient_name),
+                        .id("entry-name")
+                        .aria_label(texts.entry_name),
                 ),
             )
             .child(
-                Button::new("save-gradient")
+                Button::new("entry-save")
                     .primary()
                     .label(texts.save)
                     .disabled(self.name.read(cx).value().trim().is_empty())
@@ -246,12 +355,12 @@ impl LibraryView {
             )
     }
 
-    fn row(&self, place: usize, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn row(&self, place: usize, cx: &mut Context<Self>) -> impl IntoElement + use<T> {
         let texts = texts(cx);
-        let gradient = &self.library.read(cx).gradients()[place];
-        let id = gradient.id;
-        let name = SharedString::from(&gradient.name);
-        let strip = strip(&gradient.palette.colors());
+        let entry = &self.library.read(cx).entries()[place];
+        let id = entry.id;
+        let name = SharedString::from(&entry.name);
+        let strip = strip(&entry.content.colors());
         let tool = |id: &'static str, icon: IconName, tooltip| {
             Button::new((id, place))
                 .ghost()
@@ -265,12 +374,12 @@ impl LibraryView {
                 div().flex_1().min_w_0().child(
                     Input::new(&renaming.input)
                         .id("new-name")
-                        .aria_label(texts.gradient_name),
+                        .aria_label(texts.entry_name),
                 ),
             );
         }
         row.child(
-            Button::new(("gradient", place))
+            Button::new(("entry", place))
                 .ghost()
                 .flex_1()
                 .min_w_0()
@@ -287,7 +396,7 @@ impl LibraryView {
                         .child(div().flex_1().min_w_0().truncate().child(name)),
                 )
                 .on_click(cx.listener(move |this, _, window, cx| {
-                    this.close_with(LibraryEvent::Open(id), window, cx);
+                    this.close_with(ShelfEvent::Open(id), window, cx);
                 })),
         )
         .child(
@@ -312,12 +421,12 @@ impl LibraryView {
     }
 
     /// Ce qui vient de changer, à annuler d'un clic.
-    fn last_change(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+    fn last_change(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<T>> {
         let texts = texts(cx);
         let text = match self.library.read(cx).last_change()? {
-            Change::Renamed { name, .. } => (texts.gradient_renamed)(name),
-            Change::Duplicated { name, .. } => (texts.gradient_duplicated)(name),
-            Change::Deleted { gradient, .. } => (texts.gradient_deleted)(&gradient.name),
+            Change::Renamed { name, .. } => (texts.renamed)(name),
+            Change::Duplicated { name, .. } => (texts.duplicated)(name),
+            Change::Deleted { entry, .. } => (texts.deleted)(&entry.name),
         };
         Some(
             h_flex()
@@ -344,9 +453,9 @@ fn strip(colors: &[Rgb]) -> impl IntoElement + use<> {
     )
 }
 
-impl Render for LibraryView {
+impl<T: Shown> Render for Shelf<T> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let count = self.library.read(cx).gradients().len();
+        let count = self.library.read(cx).entries().len();
         let muted = cx.theme().muted_foreground;
         v_flex()
             .id("library")
@@ -358,17 +467,18 @@ impl Render for LibraryView {
                 this.stop_renaming(window, cx);
             }))
             .gap_4()
-            .pt_2()
-            .child(self.save_row(cx))
+            .when(!self.content.colors().is_empty(), |this| {
+                this.child(self.save_row(cx))
+            })
             .child(if count == 0 {
                 div()
                     .text_sm()
                     .text_color(muted)
-                    .child(texts(cx).no_gradients)
+                    .child(self.content.hint(texts(cx)))
                     .into_any_element()
             } else {
                 v_flex()
-                    .id("gradients")
+                    .id("entries")
                     // Les aperçus s'alignent sur le titre, le fond déborde.
                     .mx(px(-8.))
                     // Une ligne coupée montre que la liste continue.

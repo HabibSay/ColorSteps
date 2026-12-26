@@ -11,9 +11,17 @@ const picker = $("#picker");
 const output = $("#code");
 const status = $("#status");
 
-function say(text, problem = false) {
-  status.textContent = text;
-  status.classList.toggle("problem", problem);
+let leaving;
+/** Message en bas de l'écran. `paint` y montre la couleur copiée. */
+function say(text, { paint = "", problem = false } = {}) {
+  clearTimeout(leaving);
+  // Un élément neuf à chaque fois : l'entrée se rejoue d'une copie à l'autre.
+  const toast = document.createElement("p");
+  toast.classList.toggle("problem", problem);
+  if (!problem) toast.innerHTML = `<span style="${paint}">${icon("check")}</span>`;
+  toast.append(text);
+  status.replaceChildren(toast);
+  if (!problem) leaving = setTimeout(() => status.replaceChildren(), 2500);
 }
 
 // `live` : les textes que la page écrit elle-même, dans sa langue.
@@ -84,22 +92,14 @@ function update(change = {}, action = null) {
   return Boolean(reply);
 }
 
-let copied;
-async function copy(text, target) {
+async function copy(text, message, paint) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    say(live.copyRefused, true);
+    say(live.copyRefused, { problem: true });
     return;
   }
-  clearTimeout(copied);
-  for (const element of $$(".copied")) element.classList.remove("copied");
-  target.classList.add("copied");
-  say(fill(live.copied, text));
-  copied = setTimeout(() => {
-    target.classList.remove("copied");
-    say("");
-  }, 1400);
+  say(message, { paint });
 }
 
 const random = () =>
@@ -133,7 +133,7 @@ function start() {
     const button = target.closest("button");
     if (!button) return;
     const { copy: text, lock, edit } = button.dataset;
-    if (text) copy(text, button.parentElement);
+    if (text) copy(text, fill(live.copied, text), button.parentElement.style.cssText);
     else if (lock) update({}, { lock: Number(lock) });
     else openPicker(Number(edit), button);
   });
@@ -147,9 +147,7 @@ function start() {
       output.innerHTML = code(exports, state.export);
     });
   }
-  $("#copy-code").addEventListener("click", ({ currentTarget }) =>
-    copy(output.textContent, currentTarget),
-  );
+  $("#copy-code").addEventListener("click", () => copy(output.textContent, live.codeCopied));
   // La page montre déjà ce dégradé : seuls les autres exports manquent.
   exports = ask({ palette: state.palette, format: state.format }).exports;
 }
@@ -175,5 +173,5 @@ try {
   start();
 } catch (error) {
   console.error(error);
-  say(live.demoFailed, true);
+  say(live.demoFailed, { problem: true });
 }

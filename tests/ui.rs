@@ -2,10 +2,12 @@
 
 use colorsteps::{
     color::{Format, Rgb},
+    export::Sheet,
     files::File,
-    library::Library,
-    palette::StepKind,
+    library::{Content, Library},
+    palette::{Palette, StepKind},
     session::Session,
+    swatches::Swatches,
     ui::{self, Language, Workspace},
 };
 use gpui_kit::{
@@ -99,21 +101,49 @@ impl Bench {
 
     /// Enregistre le dégradé à l'écran sous un nouveau nom.
     fn save_as(&self, name: &str, cx: &mut TestAppContext) {
-        self.press(GRADIENTS, cx);
-        self.retype("gradient-name", name, cx);
-        self.click("save-gradient", cx);
+        self.press(MY_COLORS, cx);
+        self.retype("entry-name", name, cx);
+        self.click("entry-save", cx);
     }
 
-    /// Clique sur une ligne de « Mes dégradés », ou sur l'un de ses boutons.
+    /// Clique sur une ligne de « Mes couleurs », ou sur l'un de ses boutons.
     fn click_row(&self, id: &'static str, place: usize, cx: &mut TestAppContext) {
         self.act(cx, |window, cx| window.click((id, place), cx));
     }
 
+    /// Le « + » d'une bande, visible une fois la bande active.
+    fn keep(&self, index: usize, cx: &mut TestAppContext) {
+        self.click_band(index, cx);
+        self.click_row("keep", index, cx);
+    }
+
     /// Les noms enregistrés sur le disque.
     fn names(&self) -> Vec<String> {
-        let library = Library::load(Some(self.session.with_file_name("gradients.json")));
-        let gradients = library.gradients().iter();
-        gradients.map(|gradient| gradient.name.clone()).collect()
+        self.entries::<Palette>()
+    }
+
+    fn entries<T: Content>(&self) -> Vec<String> {
+        let library = Library::<T>::load(self.session.parent());
+        let entries = library.entries().iter();
+        entries.map(|entry| entry.name.clone()).collect()
+    }
+
+    /// Les codes de la palette, avec le nom de leur couleur.
+    fn swatches(&self, cx: &mut TestAppContext) -> Vec<String> {
+        let swatches = self.saved(cx).swatches;
+        let swatches = swatches.all().iter();
+        swatches
+            .map(|swatch| match (&*swatch.name, swatch.color.hex()) {
+                ("", code) => code,
+                (name, code) => format!("{name} {code}"),
+            })
+            .collect()
+    }
+
+    /// Ouvre la bulle d'une couleur de la palette.
+    fn click_swatch(&self, code: &str, cx: &mut TestAppContext) {
+        let id = usize::from_str_radix(&code[1..], 16).unwrap();
+        self.click_row("palette-swatch", id, cx);
     }
 
     /// La session telle qu'elle est enregistrée après le délai prévu.
@@ -140,7 +170,7 @@ const SAVE: &str = if cfg!(target_os = "macos") {
 } else {
     "ctrl-s"
 };
-const GRADIENTS: &str = if cfg!(target_os = "macos") {
+const MY_COLORS: &str = if cfg!(target_os = "macos") {
     "cmd-o"
 } else {
     "ctrl-o"
@@ -181,7 +211,8 @@ fn clicking_a_band_copies_its_code(cx: &mut TestAppContext) {
     bench.click_band(4, cx);
     assert_eq!(clipboard(cx), codes[4]);
     assert_eq!(bench.selected(cx), Some(4));
-    assert!(bench.shows("toast", cx));
+    let copied = format!("{} copié", codes[4]);
+    assert_eq!(bench.label("toast", cx).unwrap(), copied);
 }
 
 #[gpui_kit::test]
@@ -429,6 +460,9 @@ fn export_copies_exactly_what_it_shows(cx: &mut TestAppContext) {
         bench.click("export-copy", cx);
         assert_eq!(clipboard(cx), shown, "{kind}");
         assert!(shown.contains("#0EBEFF"), "{kind}");
+        // Annoncé par-dessus la fenêtre d'export, qui reste ouverte.
+        assert_eq!(bench.label("toast", cx).unwrap(), "Code copié");
+        assert!(bench.shows("export-text", cx));
     }
 }
 
@@ -436,7 +470,7 @@ fn export_copies_exactly_what_it_shows(cx: &mut TestAppContext) {
 fn the_save_menu_writes_every_kind_of_file(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
     let folder = tempfile::tempdir().unwrap();
-    let colors = Session::default().palette.colors();
+    let sheet = Sheet::of_gradient(&Palette::default(), "");
     for (place, file) in File::ALL.into_iter().enumerate() {
         bench.click("export", cx);
         bench.click("export-save", cx);
@@ -450,7 +484,7 @@ fn the_save_menu_writes_every_kind_of_file(cx: &mut TestAppContext) {
         let path = folder.path().join("test").with_extension(file.extension());
         assert_eq!(
             std::fs::read(path).unwrap(),
-            file.write(&colors, "").unwrap(),
+            file.write(&sheet).unwrap(),
             "{file:?}"
         );
         assert!(!bench.shows("export-text", cx), "{file:?}");
@@ -491,13 +525,13 @@ fn a_gradient_is_saved_then_reopened_with_its_settings(cx: &mut TestAppContext) 
     bench.press(SAVE, cx);
     bench.press("enter", cx);
     assert!(
-        bench.shows("gradient-name", cx),
+        bench.shows("entry-name", cx),
         "un nom vide ne va nulle part"
     );
     bench.act(cx, |window, cx| window.input("Océan", cx));
     bench.press("enter", cx);
-    assert!(!bench.shows("gradient-name", cx));
-    assert_eq!(bench.label("toast", cx).unwrap(), "« Océan » enregistré");
+    assert!(!bench.shows("entry-name", cx));
+    assert_eq!(bench.label("toast", cx).unwrap(), "Enregistré : Océan");
     assert_eq!(bench.label("open-gradient", cx).unwrap(), "Océan");
 
     bench.press("x", cx);
@@ -508,8 +542,8 @@ fn a_gradient_is_saved_then_reopened_with_its_settings(cx: &mut TestAppContext) 
     let night = bench.codes(cx);
     assert_ne!(night, ocean);
 
-    bench.press(GRADIENTS, cx);
-    bench.click_row("gradient", 1, cx);
+    bench.press(MY_COLORS, cx);
+    bench.click_row("entry", 1, cx);
     assert_eq!(bench.codes(cx), ocean);
     assert_eq!(bench.label("open-gradient", cx).unwrap(), "Océan");
     let locked = bench.saved(cx).palette.ramp();
@@ -528,7 +562,7 @@ fn saving_again_updates_the_open_gradient_only(cx: &mut TestAppContext) {
     bench.save_as("Deux", cx);
     bench.press("x", cx);
     bench.click("save", cx);
-    assert_eq!(bench.label("toast", cx).unwrap(), "« Deux » enregistré");
+    assert_eq!(bench.label("toast", cx).unwrap(), "Enregistré : Deux");
     assert_eq!(bench.label("open-gradient", cx).unwrap(), "Deux");
 
     // Revenir en arrière ne ramène pas vers « Un », ni vers un dégradé sans nom.
@@ -539,8 +573,8 @@ fn saving_again_updates_the_open_gradient_only(cx: &mut TestAppContext) {
 
     // Le même nom dans la fenêtre met à jour ; un nom pris reçoit un numéro.
     bench.press("x", cx);
-    bench.press(GRADIENTS, cx);
-    bench.click("save-gradient", cx);
+    bench.press(MY_COLORS, cx);
+    bench.click("entry-save", cx);
     assert_eq!(bench.label("open-gradient", cx).unwrap(), "Deux");
     bench.save_as("Un", cx);
     assert_eq!(bench.names(), ["Un 2", "Deux", "Un"]);
@@ -550,7 +584,7 @@ fn saving_again_updates_the_open_gradient_only(cx: &mut TestAppContext) {
 fn the_list_is_tidied_and_every_change_undone(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
     bench.save_as("Un", cx);
-    bench.press(GRADIENTS, cx);
+    bench.press(MY_COLORS, cx);
     assert!(!bench.shows("undo-change", cx));
 
     bench.click_row("rename", 0, cx);
@@ -591,10 +625,10 @@ fn clicking_away_keeps_the_new_name(cx: &mut TestAppContext) {
     // Une fenêtre en arrière-plan ne signale pas les changements de champ.
     bench.act(cx, |window, _| window.activate_window());
     bench.save_as("Un", cx);
-    bench.press(GRADIENTS, cx);
+    bench.press(MY_COLORS, cx);
     bench.click_row("rename", 0, cx);
     bench.act(cx, |window, cx| window.input("Mer", cx));
-    bench.retype("gradient-name", "Nuit", cx);
+    bench.retype("entry-name", "Nuit", cx);
     assert!(!bench.shows("new-name", cx));
     assert_eq!(bench.names(), ["Mer"]);
     bench.press("enter", cx);
@@ -632,13 +666,148 @@ fn a_library_that_cannot_be_written_says_so(cx: &mut TestAppContext) {
     bench.press("x", cx);
     bench.press(SAVE, cx);
     let toast = bench.label("toast", cx).unwrap();
-    assert!(toast.starts_with("Dégradés non enregistrés : "), "{toast}");
+    assert!(toast.starts_with("Enregistrement impossible : "), "{toast}");
     assert_eq!(bench.label("open-gradient", cx).unwrap(), "Un (modifié)");
 
-    bench.press(GRADIENTS, cx);
-    bench.click("save-gradient", cx);
+    bench.press(MY_COLORS, cx);
+    bench.click("entry-save", cx);
     assert!(
         bench.shows("library", cx),
         "la fenêtre reste avec le nom tapé"
+    );
+}
+
+#[gpui_kit::test]
+fn a_palette_gathers_colors_from_several_gradients(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    let first = bench.codes(cx);
+    assert!(
+        !bench.shows("palette", cx),
+        "vide, elle ne prend pas de place"
+    );
+    bench.click_band(0, cx);
+    bench.press("a", cx);
+    bench.keep(2, cx);
+    assert_eq!(bench.swatches(cx), [&*first[0], &*first[2]]);
+
+    // Elle reste là quand le dégradé change.
+    bench.press("x", cx);
+    bench.retype("from-text", "#123456", cx);
+    bench.press("enter", cx);
+    bench.keep(0, cx);
+    let gathered = [&*first[0], &*first[2], "#123456"];
+    assert_eq!(bench.swatches(cx), gathered);
+
+    // Le même bouton retire la couleur, et tout s'annule.
+    bench.keep(0, cx);
+    assert_eq!(bench.swatches(cx), gathered[..2]);
+    bench.press("escape", cx);
+    bench.act(cx, |window, cx| window.click(("band", 1usize), cx));
+    bench.press(UNDO, cx);
+    assert_eq!(bench.swatches(cx), gathered);
+    assert_eq!(bench.saved(cx).swatches.colors().len(), 3);
+
+    bench.click("palette-close", cx);
+    assert!(!bench.shows("palette", cx));
+    bench.press(UNDO, cx);
+    assert_eq!(bench.swatches(cx), gathered);
+}
+
+#[gpui_kit::test]
+fn a_palette_color_is_named_moved_used_and_removed(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    // Une fenêtre en arrière-plan ne signale pas les changements de champ.
+    bench.act(cx, |window, _| window.activate_window());
+    let codes = bench.codes(cx);
+    for index in 0..3 {
+        bench.keep(index, cx);
+    }
+    bench.click_swatch(&codes[0], cx);
+    bench.retype("palette-color-name", "fond", cx);
+    bench.click("palette-right", cx);
+    let named = format!("fond {}", codes[0]);
+    assert_eq!(bench.swatches(cx), [&*codes[1], &*named, &*codes[2]]);
+
+    // La bulle suit la couleur que l'on déplace.
+    bench.click("palette-right", cx);
+    assert_eq!(bench.swatches(cx), [&*codes[1], &*codes[2], &*named]);
+    bench.click("palette-to", cx);
+    assert!(!bench.shows("palette-color-name", cx));
+    assert_eq!(bench.codes(cx).last(), Some(&codes[0]));
+
+    bench.click_swatch(&codes[2], cx);
+    bench.click("palette-from", cx);
+    assert_eq!(bench.codes(cx)[0], codes[2]);
+
+    bench.click_swatch(&codes[1], cx);
+    bench.click("palette-remove", cx);
+    assert_eq!(bench.swatches(cx), [&*codes[2], &*named]);
+    // Un nom tapé lettre à lettre s'annule d'un coup.
+    for _ in 0..5 {
+        bench.press(UNDO, cx);
+    }
+    assert_eq!(bench.swatches(cx), [&*named, &*codes[1], &*codes[2]]);
+    bench.press(UNDO, cx);
+    assert_eq!(bench.swatches(cx), codes[..3]);
+}
+
+#[gpui_kit::test]
+fn palettes_are_saved_beside_the_gradients(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.save_as("Océan", cx);
+    bench.keep(0, cx);
+    bench.click("palette-save", cx);
+    bench.act(cx, |window, cx| window.input("Mon site", cx));
+    bench.press("enter", cx);
+    assert_eq!(bench.label("toast", cx).unwrap(), "Enregistré : Mon site");
+    assert_eq!(bench.label("palette-name", cx).unwrap(), "Mon site");
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Océan");
+    assert_eq!(bench.entries::<Swatches>(), ["Mon site"]);
+    assert_eq!(bench.names(), ["Océan"]);
+
+    bench.keep(1, cx);
+    assert_eq!(
+        bench.label("palette-name", cx).unwrap(),
+        "Mon site (modifié)"
+    );
+    bench.click("palette-save", cx);
+    assert_eq!(bench.label("palette-name", cx).unwrap(), "Mon site");
+    bench.click("palette-close", cx);
+    assert!(!bench.shows("palette", cx));
+
+    // Elle se retrouve dans son onglet, sans toucher au dégradé.
+    let gradient = bench.codes(cx);
+    bench.press(MY_COLORS, cx);
+    bench.click("library-tab-Palettes", cx);
+    assert!(!bench.shows("entry-name", cx), "rien à enregistrer");
+    bench.click_row("entry", 0, cx);
+    assert_eq!(bench.swatches(cx), gradient[..2]);
+    assert_eq!(bench.codes(cx), gradient);
+
+    // Fermée, vidée ou supprimée, la barre ne reste pas pour rien.
+    bench.press(MY_COLORS, cx);
+    bench.click("library-tab-Palettes", cx);
+    bench.click_row("delete", 0, cx);
+    bench.press("escape", cx);
+    assert_eq!(bench.label("palette-name", cx).as_deref(), Some("Palette"));
+}
+
+#[gpui_kit::test]
+fn a_palette_exports_with_the_names_of_its_colors(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.keep(0, cx);
+    bench.keep(1, cx);
+    let codes = bench.codes(cx);
+    bench.click_swatch(&codes[0], cx);
+    bench.retype("palette-color-name", "Fond clair", cx);
+    bench.press("enter", cx);
+    bench.click("palette-export", cx);
+    assert!(!bench.shows("export-kind-CSS", cx));
+    assert_eq!(
+        bench.label("export-text", cx).unwrap(),
+        format!(
+            ":root {{\n  --palette-fond-clair: {};\n  --palette-2: {};\n}}",
+            codes[0], codes[1]
+        )
     );
 }

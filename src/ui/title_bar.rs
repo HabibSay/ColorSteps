@@ -1,8 +1,10 @@
 //! Barre de titre : panneau, annulation, aide et boutons de fenêtre.
 
-use super::{About, Gradients, Help, Redo, Undo, Workspace, texts, theme::Display};
+use super::{
+    About, Help, MyColors, Redo, Undo, Workspace, library_dialog::Tab, texts, theme::Display,
+};
 use gpui_kit::{
-    App, Context, IntoElement, MouseButton, ParentElement, SharedString, Styled, TestSupportExt,
+    Context, IntoElement, MouseButton, ParentElement, Styled, TestSupportExt,
     assets::IconName,
     component::{
         ActiveTheme, Disableable, Sizable, TitleBar,
@@ -43,15 +45,15 @@ impl Workspace {
                         )
                         .child(div().display().text_sm().child("ColorSteps"))
                         .child(
-                            button("gradients", IconName::SwatchBook)
+                            button("my-colors", IconName::SwatchBook)
                                 .ml_2()
-                                .label(texts.my_gradients)
-                                .tooltip_with_action(texts.my_gradients, &Gradients, None)
+                                .label(texts.my_colors)
+                                .tooltip_with_action(texts.my_colors, &MyColors, None)
                                 .on_click(cx.listener(|this, _, window, cx| {
-                                    this.gradients(&Gradients, window, cx);
+                                    this.my_colors(&MyColors, window, cx);
                                 })),
                         )
-                        .children(self.open_name(cx).map(|name| {
+                        .children(self.entry_label(Tab::Gradients, cx).map(|name| {
                             div()
                                 .id("open-gradient")
                                 .test_support()
@@ -103,18 +105,6 @@ impl Workspace {
                         ),
                 ),
         )
-    }
-}
-
-impl Workspace {
-    /// Le nom du dégradé ouvert, et s'il a changé depuis.
-    fn open_name(&self, cx: &App) -> Option<SharedString> {
-        let gradient = self.library.read(cx).get(self.gradient?)?;
-        Some(if gradient.palette == self.palette {
-            SharedString::from(&gradient.name)
-        } else {
-            (texts(cx).modified)(&gradient.name).into()
-        })
     }
 }
 

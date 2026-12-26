@@ -1,9 +1,83 @@
-//! Écriture de la palette en code ou en image.
+//! Écriture des couleurs en code ou en image.
 
 use crate::{
     color::{Format, Rgb},
     palette::Palette,
 };
+
+/// Des couleurs à exporter, chacune avec son nom dans le code.
+#[derive(Clone)]
+pub struct Sheet {
+    /// Celui qui distingue plusieurs exports dans un même projet, ou vide.
+    pub name: String,
+    pub colors: Vec<(String, Rgb)>,
+    /// Le dégradé dont elles viennent. Rien pour une palette.
+    gradient: Option<Palette>,
+}
+
+impl Sheet {
+    /// Les étapes, numérotées à partir de 1.
+    pub fn of_gradient(gradient: &Palette, name: &str) -> Self {
+        let colors = gradient.colors().into_iter().zip(1..);
+        Self {
+            name: name.to_owned(),
+            colors: colors.map(|(color, n)| (n.to_string(), color)).collect(),
+            gradient: Some(gradient.clone()),
+        }
+    }
+
+    /// Les couleurs d'une palette avec leur nom, qui peut être vide : son numéro
+    /// le remplace.
+    pub fn of_swatches<'a>(swatches: impl Iterator<Item = (&'a str, Rgb)>, name: &str) -> Self {
+        let mut colors: Vec<(String, Rgb)> = Vec::new();
+        for ((name, color), n) in swatches.zip(1..) {
+            let key = word(name).unwrap_or_else(|| n.to_string());
+            // « colors » est pris par la liste SCSS.
+            let free = |key: &String| key != "colors" && colors.iter().all(|(used, _)| used != key);
+            let key = Some(key.clone())
+                .into_iter()
+                .chain((2..).map(|n| format!("{key}-{n}")))
+                .find(free);
+            colors.push((key.unwrap_or_default(), color));
+        }
+        Self {
+            name: name.to_owned(),
+            colors,
+            gradient: None,
+        }
+    }
+
+    pub fn is_gradient(&self) -> bool {
+        self.gradient.is_some()
+    }
+
+    pub fn paints(&self) -> Vec<Rgb> {
+        self.colors.iter().map(|(_, color)| *color).collect()
+    }
+
+    /// Le nom tel qu'on l'écrit dans du code. Rien s'il n'en reste aucune lettre.
+    pub fn slug(&self) -> Option<String> {
+        let slug = word(&self.name)?;
+        // Aucun langage n'accepte partout un nom qui commence par un chiffre.
+        Some(if slug.starts_with(char::is_numeric) {
+            format!("{}-{slug}", self.usual_group())
+        } else {
+            slug
+        })
+    }
+
+    /// Nom du groupe de couleurs, dans le code comme dans les fichiers.
+    pub fn group(&self) -> String {
+        self.slug().unwrap_or_else(|| self.usual_group().to_owned())
+    }
+
+    fn usual_group(&self) -> &'static str {
+        match self.gradient {
+            Some(_) => "gradient",
+            None => "palette",
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Export {
@@ -40,79 +114,123 @@ impl Export {
         }
     }
 
-    /// `name` distingue plusieurs dégradés dans un même projet ; il peut être
-    /// vide. Le JSON et le SVG gardent l'hexadécimal, lisible par tous les
-    /// outils.
-    pub fn write(self, palette: &Palette, format: Format, name: &str) -> String {
-        let colors = palette.colors();
-        let slug = slug(name);
-        let or = |default| slug.as_deref().unwrap_or(default);
+    /// Ce qui a un sens pour ces couleurs : une palette n'est pas un fond CSS.
+    pub fn kinds(sheet: &Sheet) -> &'static [Export] {
+        &Self::ALL[usize::from(!sheet.is_gradient())..]
+    }
+
+    /// Le JSON et le SVG gardent l'hexadécimal, lisible par tous les outils.
+    pub fn write(self, sheet: &Sheet, format: Format) -> String {
+        let Sheet {
+            name,
+            colors,
+            gradient,
+        } = sheet;
+        let group = sheet.group();
+        let prefix = match (sheet.slug(), gradient) {
+            (Some(slug), _) => slug,
+            (None, Some(_)) => "step".to_owned(),
+            (None, None) => group.clone(),
+        };
         let code = |color: &Rgb| format.write(*color);
-        // Une ligne par étape, numérotée à partir de 1.
-        let lines = |line: &dyn Fn(usize, &Rgb) -> String| {
-            let lines: Vec<_> = colors.iter().zip(1..).map(|(c, n)| line(n, c)).collect();
+        let lines = |line: &dyn Fn(&str, &Rgb) -> String| {
+            let lines: Vec<_> = colors.iter().map(|(key, color)| line(key, color)).collect();
             lines.join("\n")
         };
         match self {
             Export::Css => {
-                let stops: Vec<_> = colors.iter().map(code).collect();
+                let stops: Vec<_> = colors.iter().map(|(_, color)| code(color)).collect();
                 format!("background: linear-gradient(90deg, {});", stops.join(", "))
             }
             Export::Variables => format!(
                 ":root {{\n{}\n}}",
-                lines(&|n, c| format!("  --{}-{n}: {};", or("step"), code(c)))
+                lines(&|key, color| format!("  --{prefix}-{key}: {};", code(color)))
             ),
             Export::Tailwind4 => {
                 // Tailwind 4 ignore les classes écrites dans un autre alphabet.
-                let name = slug.as_deref().filter(|slug| slug.is_ascii());
-                let name = name.unwrap_or("gradient");
-                format!(
-                    "@theme {{\n{}\n}}",
-                    lines(&|n, c| format!("  --color-{name}-{n}: {};", code(c)))
-                )
+                let group = if group.is_ascii() {
+                    &group
+                } else {
+                    sheet.usual_group()
+                };
+                let lines: Vec<_> = colors
+                    .iter()
+                    .zip(1..)
+                    .map(|((key, color), n)| {
+                        let key = if key.is_ascii() { key } else { &format!("{n}") };
+                        format!("  --color-{group}-{key}: {};", code(color))
+                    })
+                    .collect();
+                format!("@theme {{\n{}\n}}", lines.join("\n"))
             }
             Export::Tailwind3 => format!(
                 "// tailwind.config.js\nmodule.exports = {{\n  theme: {{\n    extend: {{\n      \
                  colors: {{\n        {}: {{\n{}\n        }}\n      }}\n    }}\n  }}\n}}",
-                match or("gradient") {
-                    key if key.contains('-') => format!("'{key}'"),
-                    key => key.to_owned(),
+                if group.contains('-') {
+                    format!("'{group}'")
+                } else {
+                    group
                 },
-                lines(&|n, c| format!("          '{n}': '{}',", code(c)))
+                lines(&|key, color| format!("          '{key}': '{}',", code(color)))
             ),
-            Export::Scss => format!(
-                "{}\n\n${}: (\n{}\n);",
-                lines(&|n, c| format!("${}-{n}: {};", or("step"), code(c))),
+            Export::Scss => {
                 // Sans « -steps », « Océan 2 » prendrait la place de l'étape 2
                 // d'« Océan ».
-                slug.as_ref()
-                    .map_or("steps".to_owned(), |slug| format!("{slug}-steps")),
-                lines(&|n, _| format!("  {n}: ${}-{n},", or("step")))
-            ),
-            Export::Json => {
-                let list: Vec<_> = colors
-                    .iter()
-                    .map(|color| format!("    \"{}\"", color.hex()))
-                    .collect();
-                let name = match name {
-                    "" => String::new(),
-                    name => format!("  \"name\": {},\n", serde_json::Value::from(name)),
+                let list = match (gradient, sheet.slug()) {
+                    (Some(_), None) => "steps".to_owned(),
+                    (Some(_), Some(slug)) => format!("{slug}-steps"),
+                    (None, _) => format!("{prefix}-colors"),
                 };
                 format!(
-                    "{{\n{name}  \"from\": \"{}\",\n  \"to\": \"{}\",\n  \"mode\": \"{}\",\n  \
-                     \"easing\": \"{}\",\n  \"steps\": {},\n  \"colors\": [\n{}\n  ]\n}}",
-                    palette.from.hex(),
-                    palette.to.hex(),
-                    palette.mode.id(),
-                    palette.easing.id(),
-                    colors.len(),
-                    list.join(",\n")
+                    "{}\n\n${list}: (\n{}\n);",
+                    lines(&|key, color| format!("${prefix}-{key}: {};", code(color))),
+                    lines(&|key, _| {
+                        // Sans guillemets, « red » serait une couleur pour Sass.
+                        let quote = match key.parse::<usize>() {
+                            Ok(_) => "",
+                            Err(_) => "\"",
+                        };
+                        format!("  {quote}{key}{quote}: ${prefix}-{key},")
+                    })
                 )
+            }
+            Export::Json => {
+                let mut fields = Vec::new();
+                if !name.is_empty() {
+                    fields.push(format!("  \"name\": {}", serde_json::Value::from(&**name)));
+                }
+                let (open, close) = match gradient {
+                    Some(gradient) => {
+                        fields.push(format!(
+                            "  \"from\": \"{}\",\n  \"to\": \"{}\",\n  \"mode\": \"{}\",\n  \
+                             \"easing\": \"{}\",\n  \"steps\": {}",
+                            gradient.from.hex(),
+                            gradient.to.hex(),
+                            gradient.mode.id(),
+                            gradient.easing.id(),
+                            colors.len(),
+                        ));
+                        ('[', ']')
+                    }
+                    None => ('{', '}'),
+                };
+                let list: Vec<_> = colors
+                    .iter()
+                    .map(|(key, color)| match gradient {
+                        Some(_) => format!("    \"{}\"", color.hex()),
+                        None => format!("    \"{key}\": \"{}\"", color.hex()),
+                    })
+                    .collect();
+                fields.push(format!(
+                    "  \"colors\": {open}\n{}\n  {close}",
+                    list.join(",\n")
+                ));
+                format!("{{\n{}\n}}", fields.join(",\n"))
             }
             Export::Svg => {
                 let bands: Vec<_> = bands(colors.len(), PNG_WIDTH)
-                    .zip(&colors)
-                    .map(|((x, width), color)| {
+                    .zip(colors)
+                    .map(|((x, width), (_, color))| {
                         let fill = color.hex();
                         format!("  <rect x=\"{x}\" width=\"{width}\" height=\"{PNG_HEIGHT}\" fill=\"{fill}\"/>")
                     })
@@ -127,9 +245,9 @@ impl Export {
     }
 }
 
-/// Le nom tel qu'on l'écrit dans du code : « Bleu océan » donne `bleu-ocean`.
+/// Un nom tel qu'on l'écrit dans du code : « Bleu océan » donne `bleu-ocean`.
 /// Rien s'il n'en reste aucune lettre.
-pub fn slug(name: &str) -> Option<String> {
+fn word(name: &str) -> Option<String> {
     let mut slug = String::new();
     for letter in name.chars().flat_map(char::to_lowercase) {
         match letter {
@@ -159,11 +277,7 @@ pub fn slug(name: &str) -> Option<String> {
         }
     }
     let slug = slug.trim_matches('-');
-    match slug.chars().next()? {
-        // Aucun langage n'accepte partout un nom qui commence par un chiffre.
-        first if first.is_numeric() => Some(format!("gradient-{slug}")),
-        _ => Some(slug.to_owned()),
-    }
+    (!slug.is_empty()).then(|| slug.to_owned())
 }
 
 pub const PNG_WIDTH: u32 = 1200;
@@ -203,7 +317,7 @@ mod tests {
     }
 
     fn write(export: Export) -> String {
-        export.write(&gray(), Format::Hex, "")
+        export.write(&Sheet::of_gradient(&gray(), ""), Format::Hex)
     }
 
     #[test]
@@ -213,7 +327,7 @@ mod tests {
             "background: linear-gradient(90deg, #000000, #808080, #FFFFFF);"
         );
         assert_eq!(
-            Export::Css.write(&gray(), Format::Rgb, ""),
+            Export::Css.write(&Sheet::of_gradient(&gray(), ""), Format::Rgb),
             "background: linear-gradient(90deg, rgb(0, 0, 0), rgb(128, 128, 128), rgb(255, 255, 255));"
         );
     }
@@ -246,7 +360,7 @@ mod tests {
     #[test]
     fn json_is_valid_and_carries_the_settings() {
         // Même dans un autre format, le JSON reste en hexadécimal.
-        let json = Export::Json.write(&gray(), Format::Oklch, "");
+        let json = Export::Json.write(&Sheet::of_gradient(&gray(), ""), Format::Oklch);
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(
             value,
@@ -259,7 +373,8 @@ mod tests {
 
     #[test]
     fn a_name_replaces_the_usual_ones() {
-        let named = |export: Export, name| export.write(&gray(), Format::Hex, name);
+        let named =
+            |export: Export, name| export.write(&Sheet::of_gradient(&gray(), name), Format::Hex);
         assert_eq!(
             named(Export::Variables, "Océan"),
             ":root {\n  --ocean-1: #000000;\n  --ocean-2: #808080;\n  --ocean-3: #FFFFFF;\n}"
@@ -298,8 +413,59 @@ mod tests {
             ("", None),
             ("🌊 !", None),
         ] {
-            assert_eq!(slug(name).as_deref(), expected, "{name:?}");
+            let slug = Sheet::of_gradient(&gray(), name).slug();
+            assert_eq!(slug.as_deref(), expected, "{name:?}");
         }
+    }
+
+    fn site(name: &str) -> Sheet {
+        let swatches = [
+            ("Fond clair", Rgb::WHITE),
+            ("", Rgb::new(255, 0, 0)),
+            ("red", Rgb::BLACK),
+        ];
+        Sheet::of_swatches(swatches.into_iter(), name)
+    }
+
+    #[test]
+    fn palettes_use_the_name_of_each_color() {
+        let write = |export: Export, name| export.write(&site(name), Format::Hex);
+        assert_eq!(
+            write(Export::Variables, "Mon site"),
+            ":root {\n  --mon-site-fond-clair: #FFFFFF;\n  --mon-site-2: #FF0000;\n  \
+             --mon-site-red: #000000;\n}"
+        );
+        assert!(write(Export::Tailwind4, "").contains("--color-palette-fond-clair: #FFFFFF;"));
+        assert!(write(Export::Tailwind3, "2024").contains("'palette-2024': {\n"));
+        assert_eq!(
+            write(Export::Scss, ""),
+            "$palette-fond-clair: #FFFFFF;\n$palette-2: #FF0000;\n$palette-red: #000000;\n\n\
+             $palette-colors: (\n  \"fond-clair\": $palette-fond-clair,\n  2: $palette-2,\n  \
+             \"red\": $palette-red,\n);"
+        );
+        let json: serde_json::Value =
+            serde_json::from_str(&write(Export::Json, "Mon site")).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "name": "Mon site",
+                "colors": { "fond-clair": "#FFFFFF", "2": "#FF0000", "red": "#000000" },
+            })
+        );
+        assert!(!Export::kinds(&site("")).contains(&Export::Css));
+        assert_eq!(Export::kinds(&Sheet::of_gradient(&gray(), "")), Export::ALL);
+    }
+
+    #[test]
+    fn two_colors_never_share_a_name() {
+        let names = ["Fond", "fond", "Fond !", "colors", "море", "2"];
+        let swatches = names.into_iter().map(|name| (name, Rgb::BLACK));
+        let sheet = Sheet::of_swatches(swatches, "");
+        let keys: Vec<_> = sheet.colors.iter().map(|(key, _)| key.as_str()).collect();
+        assert_eq!(keys, ["fond", "fond-2", "fond-3", "colors-2", "море", "2"]);
+        // Le numéro remplace un nom que Tailwind 4 ne lirait pas.
+        let tailwind = Export::Tailwind4.write(&sheet, Format::Hex);
+        assert!(tailwind.contains("--color-palette-5: #000000;"));
     }
 
     #[test]

@@ -10,7 +10,6 @@
 
 * { box-sizing: border-box; margin: 0; }
 
-:root:lang(fr) { --copied: "Copié"; }
 :root {
   color-scheme: dark;
   --page: #16181f;
@@ -21,7 +20,6 @@
   --quiet: #a3a9b6;
   --accent: #4c8ddd;
   --edge: max(1.25rem, 4vw, (100vw - 80rem) / 2);
-  --copied: "Copied";
   --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   background: var(--page);
   color: var(--text);
@@ -173,8 +171,6 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 #ramp :focus-visible { outline-color: var(--ink); outline-offset: 1px; }
 .ratio { width: 6.5rem; text-align: right; font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ratio b { display: inline-block; width: 2.1rem; font-weight: 700; }
-#ramp .copied .ratio { font-size: 0; }
-#ramp .copied .ratio::after { content: var(--copied); font-size: 0.9375rem; font-weight: 700; }
 @media (hover: none) { #ramp [data-edit], #ramp [data-lock] { opacity: 1; } }
 
 /* À l'ouverture, les étapes se déplient entre les deux couleurs. */
@@ -182,6 +178,8 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
   html { scroll-behavior: smooth; }
   #ramp.opening li:not(:first-child, :last-child) { animation: open 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   @keyframes open { from { flex-grow: 0; min-height: 0; } }
+  #status p { animation: rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes rise { from { opacity: 0; translate: 0 1.25rem; } }
 }
 
 /* Les quatre calculs */
@@ -207,8 +205,6 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 .export label:hover span { background: var(--raised); }
 .export :checked + span { background: var(--pressed); color: var(--text); }
 .export .button { align-self: start; min-height: 2.25rem; min-width: 7rem; margin: 0.6rem; padding: 0.25rem 0.9rem; font-size: 0.9375rem; }
-.export .copied span { font-size: 0; }
-.export .copied span::after { content: var(--copied); font-size: 0.9375rem; }
 pre { grid-column: 1 / -1; overflow: auto; height: 21rem; padding: 1.25rem 1.4rem; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.65; }
 
 /* L'application */
@@ -250,9 +246,11 @@ footer address a:hover { color: var(--text); }
 footer > p { flex-basis: 100%; max-width: none; }
 
 #picker { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
-/* Lu par les lecteurs d'écran ; affiché seulement en cas de problème. */
-#status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#status.problem { position: fixed; inset: auto 0 0; width: auto; height: auto; max-width: none; clip-path: none; padding: 1rem var(--edge); background: #c91f37; color: #fff; }
+/* Clair quand toute la page est sombre : on le voit sans le chercher. */
+#status { position: fixed; inset: auto 0 1.75rem; z-index: 3; display: grid; justify-items: center; padding-inline: 1rem; pointer-events: none; }
+#status p { display: flex; align-items: center; gap: 0.75rem; max-width: 36rem; min-height: 3.5rem; padding: 0.6rem 1.25rem 0.6rem 0.75rem; border: 1px solid #16181f40; border-radius: 12px; background: var(--text); color: var(--page); font-size: 1.125rem; font-weight: 700; line-height: 1.35; box-shadow: 0 0.75rem 2.5rem #000000a0; }
+#status span { display: grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border: 1px solid #16181f40; border-radius: 6px; background: var(--bg, var(--accent)); color: var(--ink, var(--page)); }
+#status .problem { padding-left: 1.25rem; background: #c91f37; color: #fff; }
 
 @media (max-width: 62rem) {
   .intro { grid-template-columns: 1fr; }
@@ -272,7 +270,6 @@ footer > p { flex-basis: 100%; max-width: none; }
   #ramp .copy { gap: 0.4rem; }
   .ratio { width: 2.1rem; }
   .ratio span { display: none; }
-  #ramp .copied .ratio { width: auto; }
   .paths label { grid-template-columns: 1fr; }
   .paths .strip { grid-area: auto; margin-top: 0.6rem; }
   .export { grid-template-columns: 1fr; }
@@ -284,5 +281,4 @@ footer > p { flex-basis: 100%; max-width: none; }
 @media (max-width: 22rem) {
   #ramp { --used: 10rem; }
   .ratio { display: none; }
-  #ramp .copied .ratio { display: block; }
 }

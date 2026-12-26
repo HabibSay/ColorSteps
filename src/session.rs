@@ -1,6 +1,6 @@
 //! Ce que l'application retrouve à la prochaine ouverture.
 
-use crate::{color::Format, library::Id, palette::Palette};
+use crate::{color::Format, library::Id, palette::Palette, swatches::Swatches};
 use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
@@ -13,6 +13,9 @@ pub struct Session {
     pub palette: Palette,
     /// Le dégradé ouvert parmi ceux enregistrés.
     pub gradient: Option<Id>,
+    pub swatches: Swatches,
+    /// La palette ouverte parmi celles enregistrées.
+    pub swatches_id: Option<Id>,
     pub format: Format,
     pub panel_open: bool,
 }
@@ -22,6 +25,8 @@ impl Default for Session {
         Self {
             palette: Palette::default(),
             gradient: None,
+            swatches: Swatches::default(),
+            swatches_id: None,
             format: Format::default(),
             panel_open: true,
         }
@@ -42,6 +47,7 @@ impl Session {
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
         session.palette.sanitize();
+        session.swatches.sanitize();
         session
     }
 

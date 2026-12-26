@@ -29,8 +29,10 @@
 - **Colors from anywhere**: color picker, eyedropper for the whole screen,
   random, harmonies, or CSS input (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`,
   names).
-- **Your gradients, by name**: save them, find them again with a preview, reopen
-  them with their settings.
+- **Palettes**: gather colors from several gradients, name each one, reuse them
+  in a new gradient.
+- **Everything by name**: save your gradients and palettes, find them again with a
+  preview, reopen them as they were.
 - **Seven code exports**, and files for Photoshop, Illustrator, Figma and Sketch.
 - **Nothing gets lost**: undo, redo, and your last session when you come back.
 - **Always up to date**: new versions install from within the app.
@@ -89,12 +91,24 @@ changes.
 
 ### Keep your gradients
 
-`Ctrl+S` saves the gradient; the first time, it asks for a name. “My gradients”,
-at the top or with `Ctrl+O`, lists them all: one click reopens a gradient with its
+`Ctrl+S` saves the gradient; the first time, it asks for a name. “My colors”, at
+the top or with `Ctrl+O`, lists them all: one click reopens a gradient with its
 settings and locked steps. You can also rename, duplicate or delete it there, and
 undo.
 
 ![The list of saved gradients, each with its preview and its name](docs/captures/en/library.png)
+
+### Build a palette
+
+A band's `+` adds its color to your palette, below the gradient. The palette stays
+there when you change the gradient or open another one, so its colors can come from
+several gradients.
+
+Click a color in the palette to name it (“background”, “button”…), copy its code,
+move it, remove it, or use it as the first or second color of the gradient. The
+palette has its own save and export buttons, and its own tab in “My colors”.
+
+![A palette of five colors under the gradient, with the settings of one of them](docs/captures/en/palette.png)
 
 ### Export
 
@@ -115,6 +129,10 @@ If the gradient has a name, the exports use it: “Ocean” gives `--color-ocean
 `--color-ocean-2`… and the same goes for the files below. Several gradients can
 then live in the same project.
 
+A palette exports in the same formats, except the CSS gradient, and with the names
+of its colors: “button” in the palette “My website” gives `--my-website-button`. A
+color without a name keeps its number.
+
 ![The export window and its formats](docs/captures/en/export.png)
 
 “Save as” writes a file for your design app, with no plugin to install:
@@ -132,10 +150,11 @@ then live in the same project.
 | --- | --- |
 | `↑` `↓` | Change band |
 | `Enter` or `C` | Copy the code |
+| `A` | Add to the palette, or remove |
 | `L` | Lock the step |
 | `X` | Swap colors |
 | `Ctrl+S` | Save the gradient |
-| `Ctrl+O` | My gradients |
+| `Ctrl+O` | My colors |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo |
 | `Esc` | Deselect or close |
 | `?` or `F1` | Help |
@@ -144,10 +163,10 @@ On macOS, use `⌘` instead of `Ctrl`.
 
 ### Good to know
 
-- Your gradients are saved in `gradients.json` and the session in `session.json`,
-  in the `ColorSteps` folder of the user's configuration folder: `%APPDATA%`,
-  `~/Library/Application Support` or `~/.config`. To take your gradients to
-  another computer, copy the first file.
+- Your gradients are saved in `gradients.json`, your palettes in `palettes.json` and
+  the session in `session.json`, in the `ColorSteps` folder of the user's
+  configuration folder: `%APPDATA%`, `~/Library/Application Support` or
+  `~/.config`. To take your colors to another computer, copy the first two files.
 - On Linux, the eyedropper and the save window go through XDG portals
   (`xdg-desktop-portal`), which common desktops provide.
 
@@ -188,7 +207,8 @@ src/
   color/      colors, interpolation, harmonies
   palette.rs  steps and locks
   history.rs  undo and redo
-  library.rs  saved gradients
+  swatches.rs a palette of chosen colors
+  library.rs  saved gradients and palettes
   export.rs   code exports and the image
   files.rs    files for design apps
   session.rs  last session

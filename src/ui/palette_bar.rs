@@ -1,10 +1,10 @@
 //! La palette, sous le dégradé : elle reste là quand on passe à un autre.
 
-use super::{Workspace, library_dialog::Tab, swatch::swatch, texts, theme::paint, workspace::Dial};
+use super::{Workspace, library_dialog::Tab, swatch::swatch, texts, workspace::Dial};
 use crate::{color::Rgb, swatches::Swatch};
 use gpui_kit::{
     Anchor, App, AppContext, ClipboardItem, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, Styled, Subscription, TestSupportExt, Window,
+    ParentElement, SharedString, Styled, Subscription, TestSupportExt, Window,
     assets::IconName,
     component::{
         ActiveTheme, Disableable, Sizable,
@@ -27,20 +27,6 @@ pub(super) struct Editing {
     color: Rgb,
     name: Entity<InputState>,
     _events: Subscription,
-}
-
-/// La couleur que l'on fait glisser vers une autre place.
-#[derive(Clone)]
-struct Dragged(Rgb);
-
-impl Render for Dragged {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size(px(28.))
-            .rounded(px(6.))
-            .bg(paint(self.0))
-            .shadow_md()
-    }
 }
 
 impl Workspace {
@@ -90,8 +76,7 @@ impl Workspace {
                         self.swatches
                             .all()
                             .iter()
-                            .enumerate()
-                            .map(|(place, kept)| self.palette_swatch(place, kept, cx)),
+                            .map(|kept| self.palette_swatch(kept, cx)),
                     ),
             )
             .child(
@@ -132,16 +117,11 @@ impl Workspace {
             )
     }
 
-    fn palette_swatch(
-        &self,
-        place: usize,
-        kept: &Swatch,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
+    fn palette_swatch(&self, kept: &Swatch, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let color = kept.color;
         // Repérés par la couleur et non par la place, la bulle et le clavier la
         // suivent quand elle se déplace.
-        let id = u32::from_be_bytes([0, color.r, color.g, color.b]);
+        let id = color.to_u32();
         let code = self.format.write(color);
         let tooltip = if kept.name.is_empty() {
             code
@@ -150,41 +130,31 @@ impl Workspace {
         };
         let this = cx.entity();
         let content = cx.entity();
-        div()
-            .id(("palette-place", id))
-            .flex_none()
-            .rounded(px(6.))
-            .on_drag(Dragged(color), |dragged, _, _, cx| {
-                cx.new(|_| dragged.clone())
-            })
-            .drag_over::<Dragged>(|style, _, _, _| style.opacity(0.5))
-            .on_drop(cx.listener(move |this, dragged: &Dragged, window, cx| {
-                this.move_swatch(dragged.0, place, window, cx);
-            }))
-            .child(
-                Popover::new(("palette-popover", id))
-                    .anchor(Anchor::BottomLeft)
-                    .open(self.editing_name(color).is_some())
-                    .on_open_change(move |open, window, cx| {
-                        this.update(cx, |this, cx| {
-                            if *open {
-                                this.edit_swatch(color, window, cx);
-                            } else if this.editing_name(color).is_some() {
-                                this.editing = None;
-                                cx.notify();
-                            }
-                        });
-                    })
-                    .trigger(
-                        swatch(("palette-swatch", id), color, cx)
-                            .size(px(28.))
-                            .accessibility_label(tooltip.clone())
-                            .tooltip(tooltip),
-                    )
-                    .content(move |_, _, cx| {
-                        content.update(cx, |this, cx| this.swatch_editor(color, cx))
-                    }),
-            )
+        // Sans quoi les pastilles se tassent au lieu de défiler.
+        div().flex_none().child(
+            Popover::new(("palette-popover", id))
+                .anchor(Anchor::BottomLeft)
+                .open(self.editing_name(color).is_some())
+                .on_open_change(move |open, window, cx| {
+                    this.update(cx, |this, cx| {
+                        if *open {
+                            this.edit_swatch(color, window, cx);
+                        } else if this.editing_name(color).is_some() {
+                            this.editing = None;
+                            cx.notify();
+                        }
+                    });
+                })
+                .trigger(
+                    swatch(("palette-swatch", id), color, cx)
+                        .size(px(28.))
+                        .accessibility_label(tooltip.clone())
+                        .tooltip(tooltip),
+                )
+                .content(move |_, _, cx| {
+                    content.update(cx, |this, cx| this.swatch_editor(color, cx))
+                }),
+        )
     }
 
     /// Le champ du nom, si la bulle de cette couleur est ouverte.
@@ -291,13 +261,13 @@ impl Workspace {
                         div()
                             .text_sm()
                             .text_color(cx.theme().muted_foreground)
-                            .child(texts.use_as),
+                            .child(texts.use_in_gradient),
                     )
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(as_end("palette-from", texts.first_color, Dial::From))
-                            .child(as_end("palette-to", texts.second_color, Dial::To)),
+                            .child(as_end("palette-from", texts.from, Dial::From))
+                            .child(as_end("palette-to", texts.to, Dial::To)),
                     ),
             )
             .child(

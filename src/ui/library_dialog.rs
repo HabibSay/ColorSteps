@@ -338,7 +338,7 @@ impl<T: Shown> Shelf<T> {
         let texts = texts(cx);
         h_flex()
             .gap_3()
-            .child(strip(&self.content.colors()))
+            .child(strip(&self.content.colors(), cx))
             .child(
                 div().flex_1().min_w_0().child(
                     Input::new(&self.name)
@@ -360,7 +360,7 @@ impl<T: Shown> Shelf<T> {
         let entry = &self.library.read(cx).entries()[place];
         let id = entry.id;
         let name = SharedString::from(&entry.name);
-        let strip = strip(&entry.content.colors());
+        let strip = strip(&entry.content.colors(), cx);
         let tool = |id: &'static str, icon: IconName, tooltip| {
             Button::new((id, place))
                 .ghost()
@@ -444,13 +444,20 @@ impl<T: Shown> Shelf<T> {
     }
 }
 
-/// Aperçu des étapes, bord à bord.
-fn strip(colors: &[Rgb]) -> impl IntoElement + use<> {
-    h_flex().w(px(132.)).h(px(28.)).flex_none().children(
-        colors
-            .iter()
-            .map(|color| div().flex_1().h_full().bg(paint(*color))),
-    )
+/// Aperçu des couleurs, bord à bord. Le contour montre aussi celles qui se
+/// confondent avec la fenêtre.
+fn strip(colors: &[Rgb], cx: &App) -> impl IntoElement + use<> {
+    h_flex()
+        .w(px(132.))
+        .h(px(28.))
+        .flex_none()
+        .border_1()
+        .border_color(cx.theme().foreground.opacity(0.25))
+        .children(
+            colors
+                .iter()
+                .map(|color| div().flex_1().h_full().bg(paint(*color))),
+        )
 }
 
 impl<T: Shown> Render for Shelf<T> {

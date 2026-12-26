@@ -421,11 +421,10 @@ struct Sizes {
 
 impl Sizes {
     fn new(width: f32, band: f32, longest: usize) -> Self {
+        let contrast = width >= 420.;
         // Marges, numéro, outils, contraste et espaces entre eux.
-        let by_width = |taken: f32| (width - taken) / (longest as f32 * 0.68);
-        // Un code long passe avant le contraste.
-        let contrast = width >= 420. && by_width(280.) >= 12.;
-        let by_width = by_width(if contrast { 280. } else { 180. });
+        let taken = if contrast { 280. } else { 180. };
+        let by_width = (width - taken) / (longest as f32 * 0.68);
         Self {
             code: px(by_width.min(band * 0.5).clamp(12., 60.)),
             small: px((band * 0.4).clamp(11., 13.)),
@@ -470,9 +469,7 @@ mod tests {
 
     #[test]
     fn codes_fit_beside_the_panel_in_the_smallest_window() {
-        let width = 760. - 304.;
-        let sizes = Sizes::new(width, 414. / 17., "oklch(83.07% 0.2571 145.54)".len());
-        assert!(sizes.code >= px(12.) && sizes.code <= px(14.) && !sizes.contrast);
-        assert!(Sizes::new(width, 414. / 17., "#0EBEFF".len()).contrast);
+        let sizes = Sizes::new(760. - 304., 414. / 17., "oklch(83.07% 0.2571 145.54)".len());
+        assert!(sizes.code >= px(12.) && sizes.code <= px(14.) && sizes.contrast);
     }
 }

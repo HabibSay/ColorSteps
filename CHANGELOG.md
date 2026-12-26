@@ -9,9 +9,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [1.3.0] - not published yet
 
 ### Added
-- “My gradients” (`Ctrl+O`): save a gradient under a name (`Ctrl+S`), reopen it
+- “My colors” (`Ctrl+O`): save a gradient under a name (`Ctrl+S`), reopen it
   with its settings and locked steps, rename, duplicate or delete it. Every
   change in the list can be undone.
+- Palettes: the `+` on a band (or `A`) gathers colors from several gradients in a
+  bar below. Each color can be named, moved, copied, removed, or used in a new
+  gradient. Palettes are saved in “My colors” and export in the same formats as
+  gradients, with the names of their colors.
 - A saved gradient's name is used in every export: “Ocean” gives `--ocean-1`,
   `bg-ocean-1` in Tailwind, and the same names in the Adobe, Figma and Sketch
   files. Several gradients can then live in the same project. Without a name,

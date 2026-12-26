@@ -29,17 +29,10 @@ impl Sheet {
     /// Les couleurs d'une palette avec leur nom, qui peut être vide : son numéro
     /// le remplace.
     pub fn of_swatches<'a>(swatches: impl Iterator<Item = (&'a str, Rgb)>, name: &str) -> Self {
-        let mut colors: Vec<(String, Rgb)> = Vec::new();
-        for ((name, color), n) in swatches.zip(1..) {
-            let key = word(name).unwrap_or_else(|| n.to_string());
-            // « colors » est pris par la liste SCSS.
-            let free = |key: &String| key != "colors" && colors.iter().all(|(used, _)| used != key);
-            let key = Some(key.clone())
-                .into_iter()
-                .chain((2..).map(|n| format!("{key}-{n}")))
-                .find(free);
-            colors.push((key.unwrap_or_default(), color));
-        }
+        let (names, colors): (Vec<_>, Vec<_>) = swatches.unzip();
+        let names = names.into_iter().zip(1..);
+        let keys = distinct(names.map(|(name, n)| word(name).unwrap_or_else(|| n.to_string())));
+        let colors = keys.into_iter().zip(colors).collect();
         Self {
             name: name.to_owned(),
             colors,
@@ -153,13 +146,17 @@ impl Export {
                 } else {
                     sheet.usual_group()
                 };
-                let lines: Vec<_> = colors
+                let keys = distinct(colors.iter().zip(1..).map(|((key, _), n)| {
+                    if key.is_ascii() {
+                        key.clone()
+                    } else {
+                        n.to_string()
+                    }
+                }));
+                let lines: Vec<_> = keys
                     .iter()
-                    .zip(1..)
-                    .map(|((key, color), n)| {
-                        let key = if key.is_ascii() { key } else { &format!("{n}") };
-                        format!("  --color-{group}-{key}: {};", code(color))
-                    })
+                    .zip(colors)
+                    .map(|(key, (_, color))| format!("  --color-{group}-{key}: {};", code(color)))
                     .collect();
                 format!("@theme {{\n{}\n}}", lines.join("\n"))
             }
@@ -243,6 +240,23 @@ impl Export {
             }
         }
     }
+}
+
+/// Numérote les noms déjà pris : aucune couleur n'en efface une autre.
+fn distinct(names: impl Iterator<Item = String>) -> Vec<String> {
+    // Pris par la liste SCSS.
+    let mut taken = vec!["colors".to_owned()];
+    for name in names {
+        let mut free = name.clone();
+        for n in 2.. {
+            if !taken.contains(&free) {
+                break;
+            }
+            free = format!("{name}-{n}");
+        }
+        taken.push(free);
+    }
+    taken.split_off(1)
 }
 
 /// Un nom tel qu'on l'écrit dans du code : « Bleu océan » donne `bleu-ocean`.
@@ -466,6 +480,9 @@ mod tests {
         // Le numéro remplace un nom que Tailwind 4 ne lirait pas.
         let tailwind = Export::Tailwind4.write(&sheet, Format::Hex);
         assert!(tailwind.contains("--color-palette-5: #000000;"));
+        let swatches = [("2", Rgb::BLACK), ("море", Rgb::WHITE)].into_iter();
+        let tailwind = Export::Tailwind4.write(&Sheet::of_swatches(swatches, ""), Format::Hex);
+        assert!(tailwind.contains("-2: #000000;") && tailwind.contains("-2-2: #FFFFFF;"));
     }
 
     #[test]

@@ -29,8 +29,10 @@
   voisines suivent.
 - **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
   harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
-- **Vos dégradés, par leur nom** : enregistrez-les, retrouvez-les avec un aperçu,
-  rouvrez-les avec leurs réglages.
+- **Des palettes** : réunissez des couleurs de plusieurs dégradés, nommez-les,
+  réutilisez-les dans un nouveau dégradé.
+- **Tout par son nom** : enregistrez vos dégradés et vos palettes, retrouvez-les
+  avec un aperçu, rouvrez-les tels quels.
 - **Sept exports de code**, et des fichiers pour Photoshop, Illustrator, Figma
   et Sketch.
 - **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
@@ -91,11 +93,24 @@ alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
 ### Garder ses dégradés
 
 `Ctrl+S` enregistre le dégradé ; la première fois, il demande un nom. « Mes
-dégradés », en haut ou avec `Ctrl+O`, les montre tous : un clic rouvre un dégradé
+couleurs », en haut ou avec `Ctrl+O`, les montre tous : un clic rouvre un dégradé
 avec ses réglages et ses étapes verrouillées. On peut aussi l'y renommer, le
 dupliquer ou le supprimer, et annuler.
 
 ![La liste des dégradés enregistrés, chacun avec son aperçu et son nom](docs/captures/fr/library.png)
+
+### Composer une palette
+
+Le `+` d'une bande ajoute sa couleur à la palette, sous le dégradé. Elle reste là
+quand le dégradé change ou qu'un autre s'ouvre : ses couleurs peuvent venir de
+plusieurs dégradés.
+
+Un clic sur une couleur de la palette permet de la nommer (« fond », « bouton »…),
+de copier son code, de la déplacer, de la retirer, ou de la prendre comme première
+ou deuxième couleur du dégradé. La palette a ses propres boutons pour enregistrer
+et exporter, et son onglet dans « Mes couleurs ».
+
+![Une palette de cinq couleurs sous le dégradé, avec les réglages de l'une d'elles](docs/captures/fr/palette.png)
 
 ### Exporter
 
@@ -116,6 +131,10 @@ Si le dégradé a un nom, les exports s'en servent : « Océan » donne
 `--color-ocean-1`, `--color-ocean-2`… et de même dans les fichiers ci-dessous.
 Plusieurs dégradés tiennent alors dans le même projet.
 
+Une palette s'exporte dans les mêmes formats, sauf le dégradé CSS, avec le nom de
+ses couleurs : « bouton » dans la palette « Mon site » donne `--mon-site-bouton`.
+Une couleur sans nom garde son numéro.
+
 ![La fenêtre d'export et ses formats](docs/captures/fr/export.png)
 
 « Enregistrer sous » écrit un fichier pour votre logiciel de dessin, sans plugin à
@@ -134,10 +153,11 @@ installer :
 | --- | --- |
 | `↑` `↓` | Changer de bande |
 | `Entrée` ou `C` | Copier le code |
+| `A` | Ajouter à la palette, ou retirer |
 | `L` | Verrouiller l'étape |
 | `X` | Inverser les couleurs |
 | `Ctrl+S` | Enregistrer le dégradé |
-| `Ctrl+O` | Mes dégradés |
+| `Ctrl+O` | Mes couleurs |
 | `Ctrl+Z`, `Ctrl+Maj+Z` | Annuler, rétablir |
 | `Échap` | Désélectionner ou fermer |
 | `?` ou `F1` | Aide |
@@ -146,10 +166,11 @@ Sous macOS, `⌘` remplace `Ctrl`.
 
 ### Bon à savoir
 
-- Les dégradés sont enregistrés dans `gradients.json` et la session dans
-  `session.json`, dans le dossier `ColorSteps` du dossier de configuration de
-  l'utilisateur : `%APPDATA%`, `~/Library/Application Support` ou `~/.config`.
-  Pour emporter ses dégradés sur un autre ordinateur, copier le premier fichier.
+- Les dégradés sont enregistrés dans `gradients.json`, les palettes dans
+  `palettes.json` et la session dans `session.json`, dans le dossier `ColorSteps`
+  du dossier de configuration de l'utilisateur : `%APPDATA%`,
+  `~/Library/Application Support` ou `~/.config`. Pour emporter ses couleurs sur un
+  autre ordinateur, copier les deux premiers fichiers.
 - Sous Linux, la pipette et la fenêtre d'enregistrement passent par les portails XDG
   (`xdg-desktop-portal`), présents sur les bureaux courants.
 
@@ -189,7 +210,8 @@ src/
   color/      couleurs, interpolation, harmonies
   palette.rs  étapes et verrous
   history.rs  annuler et rétablir
-  library.rs  dégradés enregistrés
+  swatches.rs palette de couleurs choisies
+  library.rs  dégradés et palettes enregistrés
   export.rs   exports de code et image
   files.rs    fichiers pour les logiciels de dessin
   session.rs  dernière session

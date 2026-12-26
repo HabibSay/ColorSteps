@@ -29,6 +29,8 @@
   voisines suivent.
 - **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
   harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
+- **Vos dégradés, par leur nom** : enregistrez-les, retrouvez-les avec un aperçu,
+  rouvrez-les avec leurs réglages.
 - **Sept exports de code**, et des fichiers pour Photoshop, Illustrator, Figma
   et Sketch.
 - **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
@@ -86,6 +88,15 @@ alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
 
 ![Le même dégradé, verrouillé sur un jaune à la cinquième étape](docs/captures/fr/lock.png)
 
+### Garder ses dégradés
+
+`Ctrl+S` enregistre le dégradé ; la première fois, il demande un nom. « Mes
+dégradés », en haut ou avec `Ctrl+O`, les montre tous : un clic rouvre un dégradé
+avec ses réglages et ses étapes verrouillées. On peut aussi l'y renommer, le
+dupliquer ou le supprimer, et annuler.
+
+![La liste des dégradés enregistrés, chacun avec son aperçu et son nom](docs/captures/fr/library.png)
+
 ### Exporter
 
 CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON et SVG, prêts à copier.
@@ -100,6 +111,10 @@ Par exemple, cinq étapes pour Tailwind 4 :
   --color-gradient-5: #FF42B3;
 }
 ```
+
+Si le dégradé a un nom, les exports s'en servent : « Océan » donne
+`--color-ocean-1`, `--color-ocean-2`… et de même dans les fichiers ci-dessous.
+Plusieurs dégradés tiennent alors dans le même projet.
 
 ![La fenêtre d'export et ses formats](docs/captures/fr/export.png)
 
@@ -121,15 +136,20 @@ installer :
 | `Entrée` ou `C` | Copier le code |
 | `L` | Verrouiller l'étape |
 | `X` | Inverser les couleurs |
-| `Ctrl+Z`, `Ctrl+Maj+Z` | Annuler, rétablir (`⌘` sous macOS) |
+| `Ctrl+S` | Enregistrer le dégradé |
+| `Ctrl+O` | Mes dégradés |
+| `Ctrl+Z`, `Ctrl+Maj+Z` | Annuler, rétablir |
 | `Échap` | Désélectionner ou fermer |
 | `?` ou `F1` | Aide |
 
+Sous macOS, `⌘` remplace `Ctrl`.
+
 ### Bon à savoir
 
-- La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
-  configuration de l'utilisateur : `%APPDATA%`, `~/Library/Application Support`
-  ou `~/.config`.
+- Les dégradés sont enregistrés dans `gradients.json` et la session dans
+  `session.json`, dans le dossier `ColorSteps` du dossier de configuration de
+  l'utilisateur : `%APPDATA%`, `~/Library/Application Support` ou `~/.config`.
+  Pour emporter ses dégradés sur un autre ordinateur, copier le premier fichier.
 - Sous Linux, la pipette et la fenêtre d'enregistrement passent par les portails XDG
   (`xdg-desktop-portal`), présents sur les bureaux courants.
 
@@ -169,6 +189,7 @@ src/
   color/      couleurs, interpolation, harmonies
   palette.rs  étapes et verrous
   history.rs  annuler et rétablir
+  library.rs  dégradés enregistrés
   export.rs   exports de code et image
   files.rs    fichiers pour les logiciels de dessin
   session.rs  dernière session

@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - not published yet
+
+### Added
+- “My gradients” (`Ctrl+O`): save a gradient under a name (`Ctrl+S`), reopen it
+  with its settings and locked steps, rename, duplicate or delete it. Every
+  change in the list can be undone.
+- A saved gradient's name is used in every export: “Ocean” gives `--ocean-1`,
+  `bg-ocean-1` in Tailwind, and the same names in the Adobe, Figma and Sketch
+  files. Several gradients can then live in the same project. Without a name,
+  exports don't change.
+
 ## [1.2.0] - not published yet
 
 ### Added

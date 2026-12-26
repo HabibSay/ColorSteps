@@ -29,6 +29,8 @@
 - **Colors from anywhere**: color picker, eyedropper for the whole screen,
   random, harmonies, or CSS input (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`,
   names).
+- **Your gradients, by name**: save them, find them again with a preview, reopen
+  them with their settings.
 - **Seven code exports**, and files for Photoshop, Illustrator, Figma and Sketch.
 - **Nothing gets lost**: undo, redo, and your last session when you come back.
 - **Always up to date**: new versions install from within the app.
@@ -85,6 +87,15 @@ changes.
 
 ![The same gradient, locked on a yellow at the fifth step](docs/captures/en/lock.png)
 
+### Keep your gradients
+
+`Ctrl+S` saves the gradient; the first time, it asks for a name. “My gradients”,
+at the top or with `Ctrl+O`, lists them all: one click reopens a gradient with its
+settings and locked steps. You can also rename, duplicate or delete it there, and
+undo.
+
+![The list of saved gradients, each with its preview and its name](docs/captures/en/library.png)
+
 ### Export
 
 CSS, CSS variables, Tailwind 4, Tailwind 3, SCSS, JSON and SVG, ready to copy.
@@ -99,6 +110,10 @@ For example, five steps for Tailwind 4:
   --color-gradient-5: #FF42B3;
 }
 ```
+
+If the gradient has a name, the exports use it: “Ocean” gives `--color-ocean-1`,
+`--color-ocean-2`… and the same goes for the files below. Several gradients can
+then live in the same project.
 
 ![The export window and its formats](docs/captures/en/export.png)
 
@@ -119,14 +134,20 @@ For example, five steps for Tailwind 4:
 | `Enter` or `C` | Copy the code |
 | `L` | Lock the step |
 | `X` | Swap colors |
-| `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo (`⌘` on macOS) |
+| `Ctrl+S` | Save the gradient |
+| `Ctrl+O` | My gradients |
+| `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo |
 | `Esc` | Deselect or close |
 | `?` or `F1` | Help |
 
+On macOS, use `⌘` instead of `Ctrl`.
+
 ### Good to know
 
-- The session is saved in `ColorSteps/session.json`, in the user's configuration
-  folder: `%APPDATA%`, `~/Library/Application Support` or `~/.config`.
+- Your gradients are saved in `gradients.json` and the session in `session.json`,
+  in the `ColorSteps` folder of the user's configuration folder: `%APPDATA%`,
+  `~/Library/Application Support` or `~/.config`. To take your gradients to
+  another computer, copy the first file.
 - On Linux, the eyedropper and the save window go through XDG portals
   (`xdg-desktop-portal`), which common desktops provide.
 
@@ -167,6 +188,7 @@ src/
   color/      colors, interpolation, harmonies
   palette.rs  steps and locks
   history.rs  undo and redo
+  library.rs  saved gradients
   export.rs   code exports and the image
   files.rs    files for design apps
   session.rs  last session

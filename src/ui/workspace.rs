@@ -1,11 +1,13 @@
 //! État de l'application et raccourcis clavier.
 
 use super::{
-    About, CONTEXT, Copy, Deselect, Help, Redo, Swap, ToggleLock, Undo, about_dialog,
+    About, CONTEXT, Copy, Deselect, Gradients, Help, Redo, Save, Swap, ToggleLock, Undo,
+    about_dialog,
     color_field::{ColorField, FieldEvent, Layout},
     controls::PANEL_WIDTH,
     export_dialog::{ExportView, Saved},
     help_dialog,
+    library_dialog::{LibraryEvent, LibraryView},
     ramp::{Ramp, RampEvent},
     texts,
     toast::Toast,
@@ -14,6 +16,7 @@ use super::{
 use crate::{
     color::{Format, Rgb},
     history::History,
+    library::{Id, Library},
     palette::{MAX_STEPS, MIN_STEPS, Palette},
     session::Session,
 };
@@ -43,11 +46,17 @@ pub(super) enum Dial {
     Step(usize),
 }
 
+/// Ce que l'on retrouve en annulant.
+type State = (Palette, Option<Id>);
+
 pub struct Workspace {
     pub(super) palette: Palette,
+    /// Le dégradé ouvert parmi ceux enregistrés.
+    pub(super) gradient: Option<Id>,
+    pub(super) library: Entity<Library>,
     pub(super) format: Format,
     pub(super) panel_open: bool,
-    pub(super) history: History<Palette, Dial>,
+    pub(super) history: History<State, Dial>,
     pub(super) from: Entity<ColorField>,
     pub(super) to: Entity<ColorField>,
     pub(super) steps: Entity<SliderState>,
@@ -63,16 +72,22 @@ pub struct Workspace {
 
 impl Workspace {
     /// Ouvre la session enregistrée à `session_path`, ou les réglages par
-    /// défaut. Sans chemin, rien n'est lu ni écrit.
+    /// défaut, et les dégradés rangés à côté. Sans chemin, rien n'est lu ni
+    /// écrit.
     pub fn new(session_path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let Session {
             palette,
+            gradient,
             format,
             panel_open,
         } = session_path
             .as_deref()
             .map(Session::load)
             .unwrap_or_default();
+        let library = session_path
+            .as_deref()
+            .map(|path| path.with_file_name("gradients.json"));
+        let library = cx.new(|_| Library::load(library));
 
         let texts = texts(cx);
         let from = cx.new(|cx| {
@@ -109,6 +124,7 @@ impl Workspace {
                 }
             }),
             cx.subscribe_in(&ramp, window, Self::on_ramp),
+            cx.observe(&library, |_, _, cx| cx.notify()),
             cx.on_focus_lost(window, |this, window, cx| {
                 window.focus(&this.ramp.focus_handle(cx), cx);
             }),
@@ -121,6 +137,8 @@ impl Workspace {
 
         Self {
             palette,
+            gradient,
+            library,
             format,
             panel_open,
             history: History::default(),
@@ -146,9 +164,23 @@ impl Workspace {
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut Palette),
     ) {
-        let before = self.palette.clone();
+        let before = self.state();
         change(&mut self.palette);
-        if self.palette != before {
+        self.record(before, dial, window, cx);
+    }
+
+    fn state(&self) -> State {
+        (self.palette.clone(), self.gradient)
+    }
+
+    fn record(
+        &mut self,
+        before: State,
+        dial: Option<Dial>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.state() != before {
             self.history.record(before, dial, Instant::now());
             self.refresh(dial.is_none(), window, cx);
         }
@@ -251,15 +283,15 @@ impl Workspace {
     }
 
     pub(super) fn undo(&mut self, _: &Undo, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(palette) = self.history.undo(self.palette.clone()) {
-            self.palette = palette;
+        if let Some(state) = self.history.undo(self.state()) {
+            (self.palette, self.gradient) = state;
             self.refresh(true, window, cx);
         }
     }
 
     pub(super) fn redo(&mut self, _: &Redo, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(palette) = self.history.redo(self.palette.clone()) {
-            self.palette = palette;
+        if let Some(state) = self.history.redo(self.state()) {
+            (self.palette, self.gradient) = state;
             self.refresh(true, window, cx);
         }
     }
@@ -280,8 +312,73 @@ impl Workspace {
         }
     }
 
+    /// Enregistre le dégradé ouvert, ou demande un nom s'il n'en a pas.
+    pub(super) fn save_gradient(&mut self, _: &Save, window: &mut Window, cx: &mut Context<Self>) {
+        if window.has_active_dialog(cx) {
+            return;
+        }
+        let Some(id) = self.gradient else {
+            return self.open_library(true, window, cx);
+        };
+        let saved = self.library.update(cx, |library, cx| {
+            cx.notify();
+            library.update(id, &self.palette)
+        });
+        match saved {
+            Ok(true) => self.on_saved(id, cx),
+            Ok(false) => self.open_library(true, window, cx),
+            Err(error) => {
+                let text = (texts(cx).gradients_not_saved)(&error.to_string());
+                self.say(text.into(), None, cx);
+            }
+        }
+    }
+
+    fn on_saved(&mut self, id: Id, cx: &mut Context<Self>) {
+        // Annuler ramène d'anciennes couleurs, mais du dégradé qui vient d'être
+        // nommé : l'enregistrer de nouveau ne doit pas en écraser un autre.
+        let before = self.gradient.replace(id);
+        self.history.change_neighbors(
+            |(_, gradient)| *gradient == before,
+            |(_, gradient)| *gradient = Some(id),
+        );
+        self.save_soon(cx);
+        if let Some(gradient) = self.library.read(cx).get(id) {
+            let text = (texts(cx).gradient_saved)(&gradient.name);
+            self.say(text.into(), None, cx);
+        }
+    }
+
+    pub(super) fn gradients(&mut self, _: &Gradients, window: &mut Window, cx: &mut Context<Self>) {
+        if !window.has_active_dialog(cx) {
+            self.open_library(false, window, cx);
+        }
+    }
+
+    fn open_library(&mut self, naming: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let (palette, gradient) = self.state();
+        let library = self.library.clone();
+        let view = LibraryView::open(library, palette, gradient, naming, window, cx);
+        cx.subscribe_in(&view, window, |this, _, event, window, cx| match *event {
+            LibraryEvent::Saved(id) => this.on_saved(id, cx),
+            LibraryEvent::Open(id) => {
+                let Some(gradient) = this.library.read(cx).get(id) else {
+                    return;
+                };
+                let palette = gradient.palette.clone();
+                let before = this.state();
+                (this.palette, this.gradient) = (palette, Some(id));
+                this.record(before, None, window, cx);
+            }
+        })
+        .detach();
+    }
+
     pub(super) fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let view = ExportView::open(self.palette.clone(), self.format, window, cx);
+        let gradient = self.gradient.and_then(|id| self.library.read(cx).get(id));
+        let name = gradient.map(|gradient| gradient.name.clone());
+        let palette = self.palette.clone();
+        let view = ExportView::open(palette, name.unwrap_or_default(), self.format, window, cx);
         cx.subscribe(&view, |this, _, _: &Saved, cx| {
             this.say(texts(cx).file_saved.into(), None, cx);
         })
@@ -336,6 +433,7 @@ impl Workspace {
         };
         let session = Session {
             palette: self.palette.clone(),
+            gradient: self.gradient,
             format: self.format,
             panel_open: self.panel_open,
         };
@@ -358,6 +456,8 @@ impl Render for Workspace {
             .size_full()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
+            .on_action(cx.listener(Self::save_gradient))
+            .on_action(cx.listener(Self::gradients))
             .on_action(cx.listener(Self::undo))
             .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::copy))

@@ -96,7 +96,7 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
         .collect();
     let exports = Export::ALL
         .into_iter()
-        .map(|export| (export.label(), export.write(&palette, format)))
+        .map(|export| (export.label(), export.write(&palette, format, "")))
         .collect();
     serde_json::to_vec(&Reply {
         steps,

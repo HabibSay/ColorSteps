@@ -32,14 +32,25 @@ impl File {
         }
     }
 
-    pub fn write(self, colors: &[Rgb]) -> anyhow::Result<Vec<u8>> {
+    /// `name` est celui du dégradé, ou vide.
+    pub fn write(self, colors: &[Rgb], name: &str) -> anyhow::Result<Vec<u8>> {
         match self {
             File::Image => Ok(export::png(colors)?),
-            File::Adobe => Ok(adobe(colors)),
-            File::Figma => Ok(figma(colors).into_bytes()),
-            File::Sketch => sketch(colors),
+            File::Adobe => Ok(adobe(colors, name)),
+            File::Figma => Ok(figma(colors, name).into_bytes()),
+            File::Sketch => sketch(colors, name),
         }
     }
+}
+
+/// Titre donné au groupe ou à la page.
+fn title(name: &str) -> &str {
+    if name.is_empty() { "ColorSteps" } else { name }
+}
+
+/// Les mêmes noms que dans le code : `ocean/1` ici, `--ocean-1` là-bas.
+fn group(name: &str) -> String {
+    export::slug(name).unwrap_or_else(|| "gradient".to_owned())
 }
 
 /// Part de chaque canal, de 0 à 1.
@@ -49,7 +60,7 @@ fn channels(color: Rgb) -> [f64; 3] {
 
 /// Adobe ne documente pas ce format. Tout y est en gros-boutiste, et les noms
 /// en UTF-16 avec un zéro final compté dans leur longueur.
-fn adobe(colors: &[Rgb]) -> Vec<u8> {
+fn adobe(colors: &[Rgb], gradient: &str) -> Vec<u8> {
     const GROUP: u16 = 0xC001;
     const GROUP_END: u16 = 0xC002;
     const COLOR: u16 = 0x0001;
@@ -74,9 +85,10 @@ fn adobe(colors: &[Rgb]) -> Vec<u8> {
         bytes.extend((content.len() as u32).to_be_bytes());
         bytes.extend(content);
     };
-    block(GROUP, &name("ColorSteps"));
+    block(GROUP, &name(title(gradient)));
+    let prefix = export::slug(gradient).map_or(String::new(), |slug| slug + "-");
     for (color, n) in colors.iter().zip(1..) {
-        let mut content = name(&format!("{n} {}", color.hex()));
+        let mut content = name(&format!("{prefix}{n} {}", color.hex()));
         content.extend(b"RGB ");
         for channel in channels(*color) {
             content.extend((channel as f32).to_be_bytes());
@@ -90,7 +102,7 @@ fn adobe(colors: &[Rgb]) -> Vec<u8> {
 
 /// Les règles d'import de Figma :
 /// <https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables>
-fn figma(colors: &[Rgb]) -> String {
+fn figma(colors: &[Rgb], name: &str) -> String {
     // Écrit à la main : serde_json rangerait « 10 » avant « 2 ».
     let steps: Vec<_> = colors
         .iter()
@@ -105,17 +117,18 @@ fn figma(colors: &[Rgb]) -> String {
             format!("    \"{n}\": {{ \"$type\": \"color\", \"$value\": {value} }}")
         })
         .collect();
-    format!("{{\n  \"gradient\": {{\n{}\n  }}\n}}\n", steps.join(",\n"))
+    let group = group(name);
+    format!("{{\n  \"{group}\": {{\n{}\n  }}\n}}\n", steps.join(",\n"))
 }
 
 /// Le format est publié par Sketch : <https://developer.sketch.com/file-format/>
-fn sketch(colors: &[Rgb]) -> anyhow::Result<Vec<u8>> {
-    const PAGE: &str = "ColorSteps";
-    // Les identifiants dépendent des couleurs : deux dégradés ouverts comme
+fn sketch(colors: &[Rgb], name: &str) -> anyhow::Result<Vec<u8>> {
+    let (title, group) = (title(name), group(name));
+    // Les identifiants dépendent du nom et des couleurs : deux dégradés ouverts comme
     // bibliothèques ne se confondent pas.
     let palette: String = colors.iter().map(|color| color.hex()).collect();
     let id = |part: &str| {
-        let hash = Sha256::digest(format!("{palette}/{part}"));
+        let hash = Sha256::digest(format!("{name}{palette}/{part}"));
         let hex: String = hash[..16]
             .iter()
             .map(|byte| format!("{byte:02X}"))
@@ -140,7 +153,7 @@ fn sketch(colors: &[Rgb]) -> anyhow::Result<Vec<u8>> {
             json!({
                 "_class": "swatch",
                 "do_objectID": id(&format!("swatch {n}")),
-                "name": format!("gradient/{n}"),
+                "name": format!("{group}/{n}"),
                 "value": paint(color),
             })
         })
@@ -171,7 +184,7 @@ fn sketch(colors: &[Rgb]) -> anyhow::Result<Vec<u8>> {
         })
         .collect();
 
-    let mut page = layer("page", PAGE);
+    let mut page = layer("page", title);
     merge(
         &mut page,
         json!({
@@ -226,7 +239,7 @@ fn sketch(colors: &[Rgb]) -> anyhow::Result<Vec<u8>> {
         json!({
             "autosaved": 0,
             "created": app,
-            "pagesAndArtboards": { id("page"): { "name": PAGE, "artboards": {} } },
+            "pagesAndArtboards": { id("page"): { "name": title, "artboards": {} } },
             "saveHistory": [],
         }),
     );
@@ -351,7 +364,7 @@ mod tests {
 
     #[test]
     fn adobe_swatches_match_the_format_byte_for_byte() {
-        let bytes = File::Adobe.write(&COLORS[1..2]).unwrap();
+        let bytes = File::Adobe.write(&COLORS[1..2], "").unwrap();
         let expected: Vec<u8> = [
             &b"ASEF\x00\x01\x00\x00\x00\x00\x00\x03"[..],
             // Groupe « ColorSteps ».
@@ -377,7 +390,7 @@ mod tests {
                 b: 255,
             })
             .collect();
-        let text = String::from_utf8(File::Figma.write(&colors).unwrap()).unwrap();
+        let text = String::from_utf8(File::Figma.write(&colors, "").unwrap()).unwrap();
         let place = |n: usize| text.find(&format!("\"{n}\": {{")).unwrap();
         assert!((1..=12).map(place).is_sorted());
 
@@ -401,7 +414,7 @@ mod tests {
 
     #[test]
     fn sketch_layers_use_the_color_variables() {
-        let mut read = unpack(File::Sketch.write(&COLORS).unwrap());
+        let mut read = unpack(File::Sketch.write(&COLORS, "").unwrap());
         let document = read("document.json");
         let page_path = document["pages"][0]["_ref"].as_str().unwrap();
         let page = read(&format!("{page_path}.json"));
@@ -425,6 +438,28 @@ mod tests {
     }
 
     #[test]
+    fn files_carry_the_gradient_s_name() {
+        let name = "Bleu {océan}.";
+        let adobe = File::Adobe.write(&COLORS, name).unwrap();
+        let holds = |text: &str| {
+            let text: Vec<u8> = text.encode_utf16().flat_map(u16::to_be_bytes).collect();
+            adobe.windows(text.len()).any(|part| part == text)
+        };
+        assert!(holds("Bleu {océan}.\0") && holds("\u{15}bleu-ocean-1 #000000\0"));
+
+        let figma = File::Figma.write(&COLORS, name).unwrap();
+        let figma: Value = serde_json::from_slice(&figma).unwrap();
+        assert!(figma["bleu-ocean"]["3"].is_object());
+
+        let mut read = unpack(File::Sketch.write(&COLORS, name).unwrap());
+        let document = read("document.json");
+        let swatches = &document["sharedSwatches"]["objects"];
+        assert_eq!(swatches[2]["name"], "bleu-ocean/3");
+        let page = document["pages"][0]["_ref"].as_str().unwrap();
+        assert_eq!(read(&format!("{page}.json"))["name"], name);
+    }
+
+    #[test]
     fn sketch_identifiers_are_unique() {
         fn collect(value: &Value, ids: &mut Vec<String>) {
             match value {
@@ -437,8 +472,8 @@ mod tests {
             }
         }
         let mut ids = Vec::new();
-        for colors in [&COLORS[..], &COLORS[..2]] {
-            let mut read = unpack(File::Sketch.write(colors).unwrap());
+        for (colors, name) in [(&COLORS[..], ""), (&COLORS[..2], ""), (&COLORS, "Océan")] {
+            let mut read = unpack(File::Sketch.write(colors, name).unwrap());
             let document = read("document.json");
             let page = document["pages"][0]["_ref"].as_str().unwrap();
             collect(&read(&format!("{page}.json")), &mut ids);

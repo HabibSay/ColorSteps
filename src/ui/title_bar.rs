@@ -1,16 +1,17 @@
 //! Barre de titre : panneau, annulation, aide et boutons de fenêtre.
 
-use super::{About, Help, Redo, Undo, Workspace, texts, theme::Display};
+use super::{About, Gradients, Help, Redo, Undo, Workspace, texts, theme::Display};
 use gpui_kit::{
-    Context, IntoElement, MouseButton, ParentElement, Styled,
+    App, Context, IntoElement, MouseButton, ParentElement, SharedString, Styled, TestSupportExt,
     assets::IconName,
     component::{
-        Disableable, Sizable, TitleBar,
+        ActiveTheme, Disableable, Sizable, TitleBar,
         button::{Button, ButtonVariants},
         h_flex,
     },
     div,
     prelude::*,
+    px,
 };
 
 impl Workspace {
@@ -40,7 +41,27 @@ impl Workspace {
                             })
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_panel(cx))),
                         )
-                        .child(div().display().text_sm().child("ColorSteps")),
+                        .child(div().display().text_sm().child("ColorSteps"))
+                        .child(
+                            button("gradients", IconName::SwatchBook)
+                                .ml_2()
+                                .label(texts.my_gradients)
+                                .tooltip_with_action(texts.my_gradients, &Gradients, None)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.gradients(&Gradients, window, cx);
+                                })),
+                        )
+                        .children(self.open_name(cx).map(|name| {
+                            div()
+                                .id("open-gradient")
+                                .test_support()
+                                .aria_label(name.clone())
+                                .max_w(px(220.))
+                                .truncate()
+                                .text_sm()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(name)
+                        })),
                 )
                 .child(
                     group()
@@ -82,6 +103,18 @@ impl Workspace {
                         ),
                 ),
         )
+    }
+}
+
+impl Workspace {
+    /// Le nom du dégradé ouvert, et s'il a changé depuis.
+    fn open_name(&self, cx: &App) -> Option<SharedString> {
+        let gradient = self.library.read(cx).get(self.gradient?)?;
+        Some(if gradient.palette == self.palette {
+            SharedString::from(&gradient.name)
+        } else {
+            (texts(cx).modified)(&gradient.name).into()
+        })
     }
 }
 

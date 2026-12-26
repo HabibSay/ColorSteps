@@ -10,6 +10,7 @@ mod controls;
 mod curve;
 mod export_dialog;
 mod help_dialog;
+mod library_dialog;
 mod ramp;
 mod swatch;
 mod texts;
@@ -27,7 +28,7 @@ use gpui_kit::{App, KeyBinding, actions};
 actions!(
     colorsteps,
     [
-        About, Quit, Undo, Redo, Copy, ToggleLock, Swap, Help, Deselect
+        About, Quit, Save, Gradients, Undo, Redo, Copy, ToggleLock, Swap, Help, Deselect
     ]
 );
 
@@ -43,13 +44,15 @@ pub fn init(language: Language, cx: &mut App) {
     gpui_kit::component::set_locale(language.code());
     theme::apply(cx);
     let outside = Some(OUTSIDE_INPUT);
-    let (quit, undo, redo) = if cfg!(target_os = "macos") {
-        ("cmd-q", "cmd-z", "cmd-shift-z")
+    let (quit, save, gradients, undo, redo) = if cfg!(target_os = "macos") {
+        ("cmd-q", "cmd-s", "cmd-o", "cmd-z", "cmd-shift-z")
     } else {
-        ("ctrl-q", "ctrl-z", "ctrl-shift-z")
+        ("ctrl-q", "ctrl-s", "ctrl-o", "ctrl-z", "ctrl-shift-z")
     };
     cx.bind_keys([
         KeyBinding::new(quit, Quit, None),
+        KeyBinding::new(save, Save, Some(CONTEXT)),
+        KeyBinding::new(gradients, Gradients, Some(CONTEXT)),
         KeyBinding::new(undo, Undo, outside),
         KeyBinding::new(redo, Redo, outside),
         KeyBinding::new("ctrl-y", Redo, outside),
@@ -63,6 +66,7 @@ pub fn init(language: Language, cx: &mut App) {
         KeyBinding::new("shift-?", Help, Some(help_dialog::CONTEXT)),
         KeyBinding::new("f1", Help, Some(help_dialog::CONTEXT)),
         KeyBinding::new("escape", Deselect, outside),
+        KeyBinding::new(undo, Undo, Some(library_dialog::OUTSIDE_INPUT)),
     ]);
     cx.on_action(|_: &Quit, cx| cx.quit());
 }

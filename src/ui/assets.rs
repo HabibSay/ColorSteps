@@ -8,6 +8,7 @@ icon_assets!(
     [
         ArrowDownUp,
         CircleQuestionMark,
+        CopyPlus,
         FileDown,
         Github,
         Heart,
@@ -18,6 +19,8 @@ icon_assets!(
         Pencil,
         Pipette,
         Shuffle,
+        SwatchBook,
+        Trash,
     ]
 );
 

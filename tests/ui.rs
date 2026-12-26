@@ -3,6 +3,7 @@
 use colorsteps::{
     color::{Format, Rgb},
     files::File,
+    library::Library,
     palette::StepKind,
     session::Session,
     ui::{self, Language, Workspace},
@@ -88,6 +89,33 @@ impl Bench {
         self.act(cx, |window, cx| window.input(text, cx));
     }
 
+    /// Texte d'un élément, s'il est affiché.
+    fn label(&self, id: &'static str, cx: &mut TestAppContext) -> Option<String> {
+        self.act(cx, |window, _| {
+            let element = window.try_find(id)?;
+            Some(element.label().unwrap().to_owned())
+        })
+    }
+
+    /// Enregistre le dégradé à l'écran sous un nouveau nom.
+    fn save_as(&self, name: &str, cx: &mut TestAppContext) {
+        self.press(GRADIENTS, cx);
+        self.retype("gradient-name", name, cx);
+        self.click("save-gradient", cx);
+    }
+
+    /// Clique sur une ligne de « Mes dégradés », ou sur l'un de ses boutons.
+    fn click_row(&self, id: &'static str, place: usize, cx: &mut TestAppContext) {
+        self.act(cx, |window, cx| window.click((id, place), cx));
+    }
+
+    /// Les noms enregistrés sur le disque.
+    fn names(&self) -> Vec<String> {
+        let library = Library::load(Some(self.session.with_file_name("gradients.json")));
+        let gradients = library.gradients().iter();
+        gradients.map(|gradient| gradient.name.clone()).collect()
+    }
+
     /// La session telle qu'elle est enregistrée après le délai prévu.
     fn saved(&self, cx: &mut TestAppContext) -> Session {
         cx.executor()
@@ -106,6 +134,16 @@ const UNDO: &str = if cfg!(target_os = "macos") {
     "cmd-z"
 } else {
     "ctrl-z"
+};
+const SAVE: &str = if cfg!(target_os = "macos") {
+    "cmd-s"
+} else {
+    "ctrl-s"
+};
+const GRADIENTS: &str = if cfg!(target_os = "macos") {
+    "cmd-o"
+} else {
+    "ctrl-o"
 };
 const REDO: &str = if cfg!(target_os = "macos") {
     "cmd-shift-z"
@@ -412,10 +450,11 @@ fn the_save_menu_writes_every_kind_of_file(cx: &mut TestAppContext) {
         let path = folder.path().join("test").with_extension(file.extension());
         assert_eq!(
             std::fs::read(path).unwrap(),
-            file.write(&colors).unwrap(),
+            file.write(&colors, "").unwrap(),
             "{file:?}"
         );
         assert!(!bench.shows("export-text", cx), "{file:?}");
+        assert_eq!(bench.label("toast", cx).unwrap(), "Fichier enregistré");
     }
 }
 
@@ -437,4 +476,169 @@ fn the_window_reopens_as_it_was_left(cx: &mut TestAppContext) {
         .unwrap();
     cx.run_until_parked();
     assert_eq!(Session::load(&bench.session), session);
+}
+
+#[gpui_kit::test]
+fn a_gradient_is_saved_then_reopened_with_its_settings(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    assert_eq!(bench.label("open-gradient", cx), None);
+    bench.press("down", cx);
+    bench.press("down", cx);
+    bench.press("l", cx);
+    let ocean = bench.codes(cx);
+
+    // Sans nom, enregistrer en demande un ; Entrée suffit alors.
+    bench.press(SAVE, cx);
+    bench.press("enter", cx);
+    assert!(
+        bench.shows("gradient-name", cx),
+        "un nom vide ne va nulle part"
+    );
+    bench.act(cx, |window, cx| window.input("Océan", cx));
+    bench.press("enter", cx);
+    assert!(!bench.shows("gradient-name", cx));
+    assert_eq!(bench.label("toast", cx).unwrap(), "« Océan » enregistré");
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Océan");
+
+    bench.press("x", cx);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Océan (modifié)");
+    bench.save_as("Nuit", cx);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Nuit");
+    assert_eq!(bench.names(), ["Nuit", "Océan"]);
+    let night = bench.codes(cx);
+    assert_ne!(night, ocean);
+
+    bench.press(GRADIENTS, cx);
+    bench.click_row("gradient", 1, cx);
+    assert_eq!(bench.codes(cx), ocean);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Océan");
+    let locked = bench.saved(cx).palette.ramp();
+    assert_eq!(locked[1].kind, StepKind::Locked);
+
+    // Ouvrir s'annule comme le reste, avec le nom qui va avec.
+    bench.press(UNDO, cx);
+    assert_eq!(bench.codes(cx), night);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Nuit");
+}
+
+#[gpui_kit::test]
+fn saving_again_updates_the_open_gradient_only(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.save_as("Un", cx);
+    bench.save_as("Deux", cx);
+    bench.press("x", cx);
+    bench.click("save", cx);
+    assert_eq!(bench.label("toast", cx).unwrap(), "« Deux » enregistré");
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Deux");
+
+    // Revenir en arrière ne ramène pas vers « Un », ni vers un dégradé sans nom.
+    bench.press(UNDO, cx);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Deux (modifié)");
+    bench.press(SAVE, cx);
+    assert_eq!(bench.names(), ["Deux", "Un"]);
+
+    // Le même nom dans la fenêtre met à jour ; un nom pris reçoit un numéro.
+    bench.press("x", cx);
+    bench.press(GRADIENTS, cx);
+    bench.click("save-gradient", cx);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Deux");
+    bench.save_as("Un", cx);
+    assert_eq!(bench.names(), ["Un 2", "Deux", "Un"]);
+}
+
+#[gpui_kit::test]
+fn the_list_is_tidied_and_every_change_undone(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.save_as("Un", cx);
+    bench.press(GRADIENTS, cx);
+    assert!(!bench.shows("undo-change", cx));
+
+    bench.click_row("rename", 0, cx);
+    bench.act(cx, |window, cx| window.input("Mer", cx));
+    bench.press("escape", cx);
+    assert!(
+        bench.shows("library", cx),
+        "Échap abandonne seulement le nom"
+    );
+    assert_eq!(bench.names(), ["Un"]);
+    bench.click_row("rename", 0, cx);
+    bench.act(cx, |window, cx| window.input("Mer", cx));
+    bench.press("enter", cx);
+    assert!(bench.shows("library", cx));
+    assert_eq!(bench.names(), ["Mer"]);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Mer");
+
+    bench.click_row("duplicate", 0, cx);
+    assert_eq!(bench.names(), ["Mer", "Mer 2"]);
+    bench.click_row("delete", 0, cx);
+    assert_eq!(bench.names(), ["Mer 2"]);
+    assert_eq!(bench.label("open-gradient", cx), None);
+
+    bench.click("undo-change", cx);
+    assert_eq!(bench.names(), ["Mer", "Mer 2"]);
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Mer");
+    bench.press(UNDO, cx);
+    bench.press(UNDO, cx);
+    assert_eq!(bench.names(), ["Un"]);
+    assert!(!bench.shows("undo-change", cx));
+    bench.press("escape", cx);
+    assert!(!bench.shows("library", cx));
+}
+
+#[gpui_kit::test]
+fn clicking_away_keeps_the_new_name(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    // Une fenêtre en arrière-plan ne signale pas les changements de champ.
+    bench.act(cx, |window, _| window.activate_window());
+    bench.save_as("Un", cx);
+    bench.press(GRADIENTS, cx);
+    bench.click_row("rename", 0, cx);
+    bench.act(cx, |window, cx| window.input("Mer", cx));
+    bench.retype("gradient-name", "Nuit", cx);
+    assert!(!bench.shows("new-name", cx));
+    assert_eq!(bench.names(), ["Mer"]);
+    bench.press("enter", cx);
+    assert_eq!(bench.names(), ["Nuit", "Mer"]);
+}
+
+#[gpui_kit::test]
+fn exports_use_the_open_gradient_s_name(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.save_as("Bleu océan", cx);
+    bench.click("export", cx);
+    bench.click("export-kind-Variables", cx);
+    let shown = bench.label("export-text", cx).unwrap();
+    assert!(shown.contains("  --bleu-ocean-1: #0EBEFF;"), "{shown}");
+    bench.press("escape", cx);
+
+    // Et l'application s'en souvient.
+    let session = bench.saved(cx);
+    let again = Bench {
+        window: open(&bench.session, cx),
+        session: bench.session.clone(),
+        _folder: tempfile::tempdir().unwrap(),
+    };
+    assert!(session.gradient.is_some());
+    assert_eq!(again.label("open-gradient", cx).unwrap(), "Bleu océan");
+}
+
+#[gpui_kit::test]
+fn a_library_that_cannot_be_written_says_so(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.save_as("Un", cx);
+    let path = bench.session.with_file_name("gradients.json");
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    bench.press("x", cx);
+    bench.press(SAVE, cx);
+    let toast = bench.label("toast", cx).unwrap();
+    assert!(toast.starts_with("Dégradés non enregistrés : "), "{toast}");
+    assert_eq!(bench.label("open-gradient", cx).unwrap(), "Un (modifié)");
+
+    bench.press(GRADIENTS, cx);
+    bench.click("save-gradient", cx);
+    assert!(
+        bench.shows("library", cx),
+        "la fenêtre reste avec le nom tapé"
+    );
 }

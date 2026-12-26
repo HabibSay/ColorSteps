@@ -42,6 +42,8 @@ fn shortcuts(cx: &App) -> impl InteractiveElement + ParentElement + IntoElement 
         ),
         (texts.lock_step, vec![Kbd::label("L")]),
         (texts.swap, vec![Kbd::label("X")]),
+        (texts.save_gradient, vec![key("secondary-s")]),
+        (texts.my_gradients, vec![key("secondary-o")]),
         (texts.undo, vec![key("secondary-z")]),
         (texts.redo, vec![key("secondary-shift-z")]),
         (texts.deselect, vec![Kbd::label(texts.escape_key)]),

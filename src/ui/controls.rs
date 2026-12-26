@@ -1,6 +1,6 @@
 //! Panneau de réglages.
 
-use super::{Swap, Workspace, curve::curve, swatch::swatch, texts, theme::Display};
+use super::{Save, Swap, Workspace, curve::curve, swatch::swatch, texts, theme::Display};
 use crate::color::{Easing, Format, Harmony, Mode};
 use gpui_kit::{
     App, Context, ElementId, IntoElement, ParentElement, SharedString, Styled, TestSupportExt,
@@ -66,13 +66,27 @@ impl Workspace {
                     .child(self.harmonies(cx)),
             )
             .child(
-                div().p_4().border_t_1().border_color(border).child(
-                    Button::new("export")
-                        .primary()
-                        .w_full()
-                        .label(texts.export)
-                        .on_click(cx.listener(|this, _, window, cx| this.export(window, cx))),
-                ),
+                h_flex()
+                    .p_4()
+                    .gap_2()
+                    .border_t_1()
+                    .border_color(border)
+                    .child(
+                        Button::new("save")
+                            .flex_1()
+                            .label(texts.save)
+                            .tooltip_with_action(texts.save_gradient, &Save, None)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.save_gradient(&Save, window, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new("export")
+                            .primary()
+                            .flex_1()
+                            .label(texts.export)
+                            .on_click(cx.listener(|this, _, window, cx| this.export(window, cx))),
+                    ),
             )
     }
 

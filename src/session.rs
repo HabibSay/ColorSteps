@@ -1,6 +1,6 @@
 //! Ce que l'application retrouve à la prochaine ouverture.
 
-use crate::{color::Format, palette::Palette};
+use crate::{color::Format, library::Id, palette::Palette};
 use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
@@ -11,6 +11,8 @@ use std::{
 #[serde(default)]
 pub struct Session {
     pub palette: Palette,
+    /// Le dégradé ouvert parmi ceux enregistrés.
+    pub gradient: Option<Id>,
     pub format: Format,
     pub panel_open: bool,
 }
@@ -19,6 +21,7 @@ impl Default for Session {
     fn default() -> Self {
         Self {
             palette: Palette::default(),
+            gradient: None,
             format: Format::default(),
             panel_open: true,
         }
@@ -42,15 +45,19 @@ impl Session {
         session
     }
 
-    /// Écrit à côté puis renomme : une coupure ne laisse pas de fichier tronqué.
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let draft = path.with_extension("json.tmp");
-        fs::write(&draft, serde_json::to_vec_pretty(self)?)?;
-        fs::rename(draft, path)
+        write(path, self)
     }
+}
+
+/// Écrit à côté puis renomme : une coupure ne laisse pas de fichier tronqué.
+pub(crate) fn write(path: &Path, content: &impl Serialize) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let draft = path.with_extension("json.tmp");
+    fs::write(&draft, serde_json::to_vec_pretty(content)?)?;
+    fs::rename(draft, path)
 }
 
 #[cfg(test)]

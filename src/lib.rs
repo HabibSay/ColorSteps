@@ -1,12 +1,13 @@
 //! ColorSteps : dégradés par étapes entre deux couleurs.
 //!
-//! `color`, `palette`, `history`, `export`, `files`, `session` et `update` ne
-//! dépendent pas de l'interface.
+//! `color`, `palette`, `history`, `library`, `export`, `files`, `session` et
+//! `update` ne dépendent pas de l'interface.
 
 pub mod color;
 pub mod export;
 pub mod files;
 pub mod history;
+pub mod library;
 pub mod palette;
 pub mod picker;
 pub mod session;

@@ -56,6 +56,15 @@ impl<T, K: PartialEq> History<T, K> {
         Some(next)
     }
 
+    /// Modifie, de part et d'autre de l'état actuel, les états voisins qui
+    /// répondent à `same`.
+    pub fn change_neighbors(&mut self, same: impl Fn(&T) -> bool, change: impl Fn(&mut T)) {
+        for states in [&mut self.past, &mut self.future] {
+            let neighbors = states.iter_mut().rev().take_while(|state| same(state));
+            neighbors.for_each(&change);
+        }
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.past.is_empty()
     }
@@ -115,6 +124,21 @@ mod tests {
         history.record(1, Some("a"), now);
         assert!(!history.can_redo());
         assert_eq!(history.undo(3), Some(1));
+    }
+
+    #[test]
+    fn only_neighbors_change() {
+        let mut history = History::<_, ()>::default();
+        for state in [1, 9, 2, 3, 4, 9, 5] {
+            history.record(state, None, Instant::now());
+        }
+        for current in [6, 5, 9] {
+            history.undo(current);
+        }
+        // Passé : 1 9 2 3 — présent : 4 — futur : 9 5 6.
+        history.change_neighbors(|state| *state < 9, |state| *state += 10);
+        assert_eq!(history.past, [1, 9, 12, 13]);
+        assert_eq!(history.future, [6, 5, 9]);
     }
 
     #[test]

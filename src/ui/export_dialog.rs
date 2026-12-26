@@ -1,7 +1,12 @@
 //! Export du dégradé en code ou en fichier.
 
 use super::{controls::segmented, texts, theme::DANGER_TEXT};
-use crate::{color::Format, export::Export, files::File, palette::Palette};
+use crate::{
+    color::Format,
+    export::{Export, slug},
+    files::File,
+    palette::Palette,
+};
 use anyhow::{Context as _, bail};
 use gpui_kit::{
     Anchor, AppContext, ClipboardItem, Context, Entity, EventEmitter, IntoElement, ParentElement,
@@ -25,6 +30,8 @@ pub struct Saved;
 
 pub struct ExportView {
     palette: Palette,
+    /// Celui du dégradé ouvert, ou vide.
+    name: String,
     format: Format,
     kind: Export,
     copied: bool,
@@ -37,12 +44,14 @@ impl EventEmitter<Saved> for ExportView {}
 impl ExportView {
     pub fn open(
         palette: Palette,
+        name: String,
         format: Format,
         window: &mut Window,
         cx: &mut gpui_kit::App,
     ) -> Entity<Self> {
         let view = cx.new(|_| Self {
             palette,
+            name,
             format,
             kind: Export::Css,
             copied: false,
@@ -60,7 +69,7 @@ impl ExportView {
     }
 
     fn text(&self) -> String {
-        self.kind.write(&self.palette, self.format)
+        self.kind.write(&self.palette, self.format, &self.name)
     }
 
     fn copy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -88,8 +97,13 @@ impl ExportView {
         let folder = folder
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."));
-        let name = format!("colorsteps.{}", file.extension());
-        let path = cx.prompt_for_new_path(&folder, Some(&name));
+        let name = self.name.clone();
+        let suggested = format!(
+            "{}.{}",
+            slug(&name).as_deref().unwrap_or("colorsteps"),
+            file.extension()
+        );
+        let path = cx.prompt_for_new_path(&folder, Some(&suggested));
         let colors = self.palette.colors();
         cx.spawn_in(window, async move |this, cx| {
             let saved = async {
@@ -107,7 +121,7 @@ impl ExportView {
                 cx.background_executor()
                     .spawn(async move {
                         let path = with_extension(path, file.extension());
-                        std::fs::write(&path, file.write(&colors)?)
+                        std::fs::write(&path, file.write(&colors, &name)?)
                             .with_context(|| format!("{}", path.display()))
                     })
                     .await?;

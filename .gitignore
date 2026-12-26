@@ -9,3 +9,5 @@ Thumbs.db
 .DS_Store
 
 .superpowers/
+/site/engine/target/
+/site/dist/

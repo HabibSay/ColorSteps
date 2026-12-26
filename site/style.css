@@ -1,0 +1,262 @@
+/* Deux couleurs par section, le fond et l'encre, calculées par le moteur.
+   L'encre a toujours un contraste d'au moins 4,5:1 : aucun texte n'est estompé. */
+
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+:root {
+  --edge: clamp(1.25rem, 4vw, 4rem);
+  --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  background: var(--c6);
+  font: 450 1.0625rem/1.5 Archivo, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { position: relative; }
+
+.band {
+  background: var(--bg);
+  color: var(--ink);
+  padding: clamp(4rem, 9vw, 8.5rem) var(--edge);
+}
+
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 3.1vw, 3.1rem); line-height: 1.02; }
+h2 { font-size: clamp(2.2rem, 4.6vw, 4.25rem); line-height: 1; max-width: 16ch; }
+h3 { font-size: clamp(1.6rem, 2.4vw, 2.1rem); line-height: 1.1; }
+h4 { font-size: inherit; font-weight: 700; }
+p { max-width: 34em; text-wrap: pretty; }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.skip { position: absolute; left: var(--edge); top: -4rem; z-index: 2; background: #000; color: #fff; padding: 0.6rem 1rem; }
+.skip:focus { top: 0; }
+
+/* Boutons et choix */
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.button {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 3rem;
+  padding: 0.7rem 1.2rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.button small { font-size: 0.8125rem; font-weight: 500; }
+.button.full, .button:hover, .yours li:first-child .button { background: var(--ink); color: var(--bg); }
+.button.full:hover, .yours li:first-child .button:hover { background: var(--bg); color: var(--ink); }
+
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9375rem; }
+
+.choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.choice legend { grid-column: 1 / -1; }
+.choice label { position: relative; cursor: pointer; }
+.choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.choice span {
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.choice label + label span { margin-left: -2px; }
+.choice label:first-of-type span { border-radius: 6px 0 0 6px; }
+.choice label:last-of-type span { border-radius: 0 6px 6px 0; }
+.choice :checked + span { background: var(--ink); color: var(--bg); }
+.choice :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; z-index: 1; }
+.choice svg { width: 2rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.choice.wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.choice.wrap label span { margin: 0; border-radius: 6px; }
+
+/* Haut de page : l'application */
+
+header.band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 1.1rem; }
+.name { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; }
+.name svg { width: 1.5rem; height: 1.7rem; }
+nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; font-weight: 600; }
+nav a { text-decoration-color: transparent; padding: 0.4rem 0; }
+nav a:hover { text-decoration-color: currentColor; }
+
+.band.hero {
+  display: grid;
+  grid-template: "intro ramp" auto "demo ramp" 1fr / clamp(24rem, 38vw, 32rem) 1fr;
+  gap: 2rem clamp(2rem, 4vw, 4rem);
+  min-height: calc(100svh - 4.3rem);
+  padding: 0 0 0 var(--edge);
+}
+.intro { grid-area: intro; padding-top: 0.75rem; }
+.intro p { margin-top: 1rem; }
+.intro .get { margin-top: 1.5rem; }
+.get span { display: block; margin-top: 0.6rem; font-size: 0.9375rem; }
+
+#demo { grid-area: demo; align-self: end; display: grid; gap: 1.25rem; padding-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+
+.colors { display: grid; grid-template-columns: auto 3rem 1fr auto; align-items: center; gap: 0.5rem 0.75rem; font-weight: 600; }
+.colors button { text-align: right; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; padding: 0.4rem 0; }
+input[type="color"] { appearance: none; width: 100%; height: 2.5rem; padding: 0; border: 2px solid var(--ink); border-radius: 6px; background: none; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 4px; }
+input[type="color"]::-moz-color-swatch { border: 0; border-radius: 4px; }
+input[type="text"] { width: 100%; min-width: 0; height: 2.5rem; padding: 0 0.75rem; border: 2px solid var(--ink); border-radius: 6px; background: none; color: inherit; font: inherit; }
+input[aria-invalid] { border-style: dashed; }
+
+.count { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-weight: 600; }
+.count output { font-size: 1.75rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+input[type="range"] { appearance: none; grid-column: 1 / -1; width: 100%; height: 2rem; margin: 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; cursor: pointer; border-radius: 6px; }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 0.9rem; height: 1.6rem; border: 0; border-radius: 4px; background: var(--ink); }
+input[type="range"]::-moz-range-thumb { width: 0.9rem; height: 1.6rem; border: 0; border-radius: 4px; background: var(--ink); }
+
+.symbols { position: absolute; width: 0; height: 0; }
+
+#ramp { grid-area: ramp; container-type: inline-size; --tall: calc(100svh - 4.3rem); --used: 19rem; display: flex; flex-direction: column; min-height: 34rem; }
+#ramp li {
+  flex: 1 1 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0 var(--edge) 0 1.5rem;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+}
+#ramp button { display: grid; place-items: center; }
+#ramp .copy {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  /* La plus grande taille où le code tient en largeur et la bande en hauteur. */
+  font-size: clamp(0.7rem, min(var(--tall) / var(--n) * 0.42, (100cqi - var(--used)) / var(--len) / 0.64), 2.1rem);
+  line-height: 1.1;
+}
+#ramp .copy::after { content: ""; position: absolute; inset: 0; }
+#ramp .copy:focus-visible { outline: 0; }
+#ramp .copy:focus-visible::after { outline: 3px solid var(--ink); outline-offset: -6px; border-radius: 6px; }
+#ramp .copy span { width: 1.4rem; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#ramp [data-edit], #ramp [data-lock] { position: relative; width: 2rem; height: 2rem; border-radius: 6px; opacity: 0; }
+#ramp li:hover button, #ramp li:focus-within button, #ramp [aria-pressed="true"] { opacity: 1; }
+#ramp [aria-pressed="true"], #ramp [data-edit]:hover, #ramp [data-lock]:hover { background: var(--ink); color: var(--bg); }
+#ramp svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ratio { width: 6.5rem; text-align: right; font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ratio b { display: inline-block; width: 2.1rem; font-weight: 700; }
+#ramp .copied .ratio { font-size: 0; }
+#ramp .copied .ratio::after { content: "Copié"; font-size: 0.9375rem; font-weight: 700; }
+@media (hover: none) { #ramp [data-edit], #ramp [data-lock] { opacity: 1; } }
+
+/* À l'ouverture, les étapes se déplient entre les deux couleurs. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  #ramp.opening li:not(:first-child, :last-child) { animation: open 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes open { from { flex-grow: 0; min-height: 0; } }
+}
+
+/* Les quatre chemins */
+
+.paths { display: grid; grid-template-columns: 5fr 8fr; gap: 3rem clamp(2rem, 6vw, 6rem); padding-right: 0; }
+.band h2 + p { margin-top: 1.5rem; }
+.routes { display: grid; gap: 1.75rem; }
+.routes label { position: relative; display: grid; grid-template-columns: 5rem 1fr; gap: 0.5rem 1rem; align-items: baseline; padding-right: var(--edge); cursor: pointer; }
+.routes input { position: absolute; opacity: 0; }
+.strip { grid-column: 1 / -1; display: flex; height: clamp(3.5rem, 6vw, 5.5rem); margin-right: calc(-1 * var(--edge)); border: 2px solid var(--ink); border-right: 0; border-radius: 6px 0 0 6px; overflow: hidden; }
+.strip i { flex: 1; }
+.routes b { font-weight: 800; font-size: 1.125rem; }
+.routes :checked + .strip { border-width: 6px 0 6px 6px; }
+.routes :checked ~ b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.25em; }
+.routes :focus-visible + .strip { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* Le code */
+
+.export { display: grid; grid-template-columns: 5fr 8fr; gap: 3rem clamp(2rem, 6vw, 6rem); }
+.export fieldset { margin-top: 1.75rem; }
+.export .button { margin-top: 2rem; min-width: 12rem; }
+.export .copied span { font-size: 0; }
+.export .copied span::after { content: "Copié"; font-size: 1.0625rem; }
+pre { overflow: auto; height: 27rem; padding: 1.75rem; border: 2px solid var(--ink); border-radius: 6px; line-height: 1.6; font-size: 1.0625rem; }
+pre code { font-size: inherit; }
+
+/* L'application */
+
+.app { display: grid; grid-template-columns: 8fr 5fr; gap: 3rem clamp(2rem, 6vw, 6rem); align-items: start; padding-left: 0; }
+.app h2 { grid-column: 1 / -1; padding-left: var(--edge); max-width: none; }
+.app img { width: 100%; height: auto; display: block; }
+figcaption { max-width: 34em; margin-top: 1rem; padding-left: var(--edge); font-size: 0.9375rem; }
+dl { display: grid; gap: 1.4rem; }
+dt { font-weight: 800; font-size: 1.1875rem; letter-spacing: -0.01em; }
+kbd { font: inherit; font-weight: 700; padding: 0 0.35em; border: 1.5px solid var(--ink); border-radius: 4px; }
+
+/* Téléchargements */
+
+.systems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem clamp(2rem, 4vw, 4rem); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+.systems article { scroll-margin-top: 2rem; }
+.systems ul { display: grid; gap: 1.1rem; margin: 1.25rem 0 1.75rem; }
+.systems .button { width: 100%; justify-content: space-between; }
+.systems li p { margin-top: 0.35rem; font-size: 0.9375rem; }
+.systems h4 + p { font-size: 0.9375rem; }
+.systems code { display: inline-block; font-weight: 600; }
+
+/* Soutien et pied de page */
+
+.support { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(2rem, 6vw, 6rem); }
+.support p { font-size: 1.25rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+footer.band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 3rem; padding-block: 3rem; font-size: 0.9375rem; }
+footer p { flex: 1 1 20rem; }
+
+#picker { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+/* Lu par les lecteurs d'écran ; affiché seulement en cas de problème. */
+#status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#status.problem { position: fixed; inset: auto 0 0; width: auto; height: auto; max-width: none; clip-path: none; padding: 1rem var(--edge); background: #000; color: #fff; }
+
+@media (max-width: 62rem) {
+  .band.hero { grid-template: "intro" "demo" "ramp" / 1fr; padding-left: 0; }
+  .intro, #demo { padding-inline: var(--edge); }
+  .paths, .export, .app, .support { grid-template-columns: 1fr; }
+  .systems { grid-template-columns: 1fr; }
+  #ramp { --tall: 27rem; min-height: 27rem; }
+  .app h2 { grid-row: 1; }
+  .app { padding-right: 0; }
+  .app dl { padding-inline: var(--edge); }
+}
+
+@media (max-width: 40rem) {
+  #ramp { --used: 12rem; }
+  #ramp li { padding-left: var(--edge); }
+  #ramp .copy { gap: 0.4rem; }
+  .ratio { width: 2.1rem; }
+  .ratio span { display: none; }
+  #ramp .copied .ratio { width: auto; }
+  pre { padding: 1.1rem; font-size: 0.875rem; }
+}
+
+/* Les codes OKLCH occupent alors toute la largeur. */
+@media (max-width: 22rem) {
+  #ramp { --used: 10rem; }
+  .ratio { display: none; }
+  #ramp .copied .ratio { display: block; }
+}

@@ -283,7 +283,7 @@ impl Workspace {
     pub(super) fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let view = ExportView::open(self.palette.clone(), self.format, window, cx);
         cx.subscribe(&view, |this, _, _: &Saved, cx| {
-            this.say(texts(cx).image_saved.into(), None, cx);
+            this.say(texts(cx).file_saved.into(), None, cx);
         })
         .detach();
     }

@@ -1,5 +1,8 @@
 name: Site
 
+# Le site en ligne est celui de la dernière version publiée : une version
+# fusionnée mais encore en brouillon n'y est pas annoncée. Dans main, un
+# changement est donc seulement vérifié.
 on:
   push:
     branches: [main, 'claude/**']
@@ -12,13 +15,18 @@ on:
       - '.github/workflows/site.yml'
   release:
     types: [published]
+  # Bouton « Run workflow » : remet en ligne le site.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Vide : le site de la dernière version publiée. « main » : le site tel qu'il est maintenant."
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: site-${{ github.ref }}
+  group: site-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -40,7 +48,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Published version
+        id: version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ref=${REF:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)}
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+        env:
+          REF: ${{ inputs.ref }}
+
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.version.outputs.ref }}
 
       - run: rustup target add wasm32-unknown-unknown
 
@@ -62,12 +81,12 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" | node site/build.mjs
 
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:
           path: site/dist
 
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

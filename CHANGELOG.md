@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - not published yet
+
+### Added
+- Files for design apps, under “Save as” in the export window: Adobe swatches
+  (`.ase`) for Photoshop, Illustrator and InDesign, Figma variables (`.json`) and
+  a Sketch document (`.sketch`), next to the PNG image.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

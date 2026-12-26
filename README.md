@@ -29,7 +29,7 @@
 - **Colors from anywhere**: color picker, eyedropper for the whole screen,
   random, harmonies, or CSS input (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`,
   names).
-- **Seven code exports**, and the image as PNG.
+- **Seven code exports**, and files for Photoshop, Illustrator, Figma and Sketch.
 - **Nothing gets lost**: undo, redo, and your last session when you come back.
 - **Always up to date**: new versions install from within the app.
 
@@ -39,7 +39,9 @@ no account and works offline.
 ## Install
 
 Packages are on the
-[Releases](https://github.com/HabibSay/ColorSteps/releases) page.
+[Releases](https://github.com/HabibSay/ColorSteps/releases) page. This README
+follows the code, which can be ahead of them: the [changelog](CHANGELOG.md) says
+what each version brings.
 
 | System | File |
 | --- | --- |
@@ -85,8 +87,8 @@ changes.
 
 ### Export
 
-CSS, CSS variables, Tailwind 4, Tailwind 3, SCSS, JSON, SVG and PNG. For
-example, five steps for Tailwind 4:
+CSS, CSS variables, Tailwind 4, Tailwind 3, SCSS, JSON and SVG, ready to copy.
+For example, five steps for Tailwind 4:
 
 ```css
 @theme {
@@ -99,6 +101,15 @@ example, five steps for Tailwind 4:
 ```
 
 ![The export window and its formats](docs/captures/en/export.png)
+
+“Save as” writes a file for your design app, with no plugin to install:
+
+| File | How to use it |
+| --- | --- |
+| Adobe swatches (`.ase`) | Load it from the menu of the Swatches panel in Photoshop, Illustrator or InDesign. |
+| Figma variables (`.json`) | Create a collection in the Variables view and drop the file on it. To change the gradient later, right-click the mode, then “Import mode”. Figma doesn't offer this import on its free plan: use the Sketch document there. |
+| Sketch document (`.sketch`) | Open it in Sketch, or import it into Figma. The bands are on the page, and in Sketch the colors are Color Variables. |
+| Image (`.png`) | The bands at 1200 × 630. |
 
 ### Shortcuts
 
@@ -116,7 +127,7 @@ example, five steps for Tailwind 4:
 
 - The session is saved in `ColorSteps/session.json`, in the user's configuration
   folder: `%APPDATA%`, `~/Library/Application Support` or `~/.config`.
-- On Linux, the eyedropper and the PNG export go through XDG portals
+- On Linux, the eyedropper and the save window go through XDG portals
   (`xdg-desktop-portal`), which common desktops provide.
 
 <!-- L'application 1.0.0 ouvre cette ancre. -->
@@ -156,7 +167,8 @@ src/
   color/      colors, interpolation, harmonies
   palette.rs  steps and locks
   history.rs  undo and redo
-  export.rs   export formats
+  export.rs   code exports and the image
+  files.rs    files for design apps
   session.rs  last session
   picker/     eyedropper: one implementation per system
   update/     updates from the published versions
@@ -192,8 +204,9 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-On GitHub, “Site” publishes it on every change to `main` and on every new
-version, whose download links it uses.
+The online site is the one of the last published version, so it never announces
+what isn't out yet. On GitHub, “Site” puts it online when a version is published.
+To publish a change sooner, run “Site” in the Actions tab and type `main`.
 
 ### Publish a version
 
@@ -205,7 +218,12 @@ version, whose download links it uses.
    offer the update: they find their file by the end of its name
    (`_x64-setup.exe`, `_aarch64.dmg`…), so keep those.
 
-Running “Release” again on a published version only adds the files it lacks.
+A draft can wait as long as needed, invisible to users, and several versions can
+wait side by side. Run “Release” after each merge, before merging the next
+version, and publish the drafts in order.
+
+“Release” refuses to run if a draft of the same version is waiting. On a published
+version, it only adds the files it lacks.
 
 ## License
 

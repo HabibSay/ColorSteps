@@ -106,11 +106,11 @@ impl Export {
     }
 }
 
-const PNG_WIDTH: u32 = 1200;
-const PNG_HEIGHT: u32 = 630;
+pub const PNG_WIDTH: u32 = 1200;
+pub const PNG_HEIGHT: u32 = 630;
 
 /// Position et largeur de chaque bande, au pixel près et sans trou.
-fn bands(count: usize, width: u32) -> impl Iterator<Item = (u32, u32)> {
+pub fn bands(count: usize, width: u32) -> impl Iterator<Item = (u32, u32)> {
     let edge = move |i: usize| (i as u32 * width) / count as u32;
     (0..count).map(move |i| (edge(i), edge(i + 1) - edge(i)))
 }

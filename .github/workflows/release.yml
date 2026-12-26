@@ -3,12 +3,34 @@ name: Release
 # Bouton « Run workflow » : prépare un brouillon pour la version de Cargo.toml.
 # L'étiquette est créée au moment où l'on publie le brouillon. Si cette version
 # est déjà publiée, le bouton lui ajoute seulement les fichiers qui lui manquent.
+# Plusieurs brouillons peuvent attendre, un par version.
 on:
   workflow_dispatch:
 
 jobs:
-  package:
+  # Avant les vingt minutes de construction.
+  check:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      # Nécessaire pour voir les brouillons.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Never touch a waiting draft
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          drafts=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft) | .tag_name')
+          if grep -Fxq "v$version" <<< "$drafts"; then
+            echo "::error::Un brouillon de la version $version attend déjà. Changez le numéro dans Cargo.toml, ou supprimez ce brouillon pour le refaire."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  package:
+    needs: check
     uses: ./.github/workflows/package.yml
 
   draft:

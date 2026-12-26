@@ -29,7 +29,8 @@
   voisines suivent.
 - **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
   harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
-- **Sept exports de code**, et l'image en PNG.
+- **Sept exports de code**, et des fichiers pour Photoshop, Illustrator, Figma
+  et Sketch.
 - **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
 - **Toujours à jour** : une nouvelle version s'installe depuis l'application.
 
@@ -39,7 +40,9 @@ Elle fonctionne sans compte et hors ligne.
 ## Installer
 
 Les paquets sont sur la page
-[Releases](https://github.com/HabibSay/ColorSteps/releases).
+[Releases](https://github.com/HabibSay/ColorSteps/releases). Ce README suit le
+code, qui peut avoir de l'avance : le [journal](CHANGELOG.md) dit ce qu'apporte
+chaque version.
 
 | Système | Fichier |
 | --- | --- |
@@ -85,8 +88,8 @@ alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
 
 ### Exporter
 
-CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON, SVG et PNG. Par exemple,
-cinq étapes pour Tailwind 4 :
+CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON et SVG, prêts à copier.
+Par exemple, cinq étapes pour Tailwind 4 :
 
 ```css
 @theme {
@@ -99,6 +102,16 @@ cinq étapes pour Tailwind 4 :
 ```
 
 ![La fenêtre d'export et ses formats](docs/captures/fr/export.png)
+
+« Enregistrer sous » écrit un fichier pour votre logiciel de dessin, sans plugin à
+installer :
+
+| Fichier | Comment s'en servir |
+| --- | --- |
+| Nuancier Adobe (`.ase`) | Chargez-le depuis le menu du panneau Nuancier dans Photoshop, Illustrator ou InDesign. |
+| Variables Figma (`.json`) | Créez une collection dans la vue des variables et déposez-y le fichier. Pour changer le dégradé plus tard : clic droit sur le mode, puis « Import mode ». Figma ne propose pas cet import dans son offre gratuite : prenez-y le document Sketch. |
+| Document Sketch (`.sketch`) | Ouvrez-le dans Sketch, ou importez-le dans Figma. Les bandes sont sur la page et, dans Sketch, les couleurs sont des variables. |
+| Image (`.png`) | Les bandes en 1200 × 630. |
 
 ### Raccourcis
 
@@ -117,7 +130,7 @@ cinq étapes pour Tailwind 4 :
 - La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
   configuration de l'utilisateur : `%APPDATA%`, `~/Library/Application Support`
   ou `~/.config`.
-- Sous Linux, la pipette et l'enregistrement du PNG passent par les portails XDG
+- Sous Linux, la pipette et la fenêtre d'enregistrement passent par les portails XDG
   (`xdg-desktop-portal`), présents sur les bureaux courants.
 
 ## Soutenir le projet
@@ -156,7 +169,8 @@ src/
   color/      couleurs, interpolation, harmonies
   palette.rs  étapes et verrous
   history.rs  annuler et rétablir
-  export.rs   formats d'export
+  export.rs   exports de code et image
+  files.rs    fichiers pour les logiciels de dessin
   session.rs  dernière session
   picker/     pipette : une implémentation par système
   update/     mise à jour depuis les versions publiées
@@ -193,8 +207,10 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-Sur GitHub, « Site » le publie à chaque changement dans `main` et à chaque
-nouvelle version, dont il reprend les liens de téléchargement.
+Le site en ligne est celui de la dernière version publiée : il n'annonce donc
+jamais ce qui n'est pas encore sorti. Sur GitHub, « Site » le met en ligne à la
+publication d'une version. Pour montrer un changement plus tôt, lancer « Site »
+dans l'onglet Actions et taper `main`.
 
 ### Publier une version
 
@@ -206,8 +222,13 @@ nouvelle version, dont il reprend les liens de téléchargement.
    installées proposent alors la mise à jour : elles cherchent leur fichier à la
    fin de son nom (`_x64-setup.exe`, `_aarch64.dmg`…), à ne pas changer.
 
-Relancer « Release » sur une version déjà publiée lui ajoute seulement les
-fichiers qui lui manquent.
+Un brouillon peut attendre aussi longtemps qu'on veut, invisible du public, et
+plusieurs versions peuvent attendre côte à côte. Lancer « Release » après chaque
+fusion, avant de fusionner la version suivante, et publier les brouillons dans
+l'ordre.
+
+« Release » refuse de démarrer si un brouillon de la même version attend déjà. Sur
+une version publiée, elle ajoute seulement les fichiers qui lui manquent.
 
 ## Licence
 

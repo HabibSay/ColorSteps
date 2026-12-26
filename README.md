@@ -210,6 +210,6 @@ Running “Release” again on a published version only adds the files it lacks.
 ## License
 
 [MIT](LICENSE), © 2024–2026 [HabibSay](https://github.com/HabibSay)
-(<habibsayegh7@gmail.com>). The Inter and Archivo fonts are under the
+([LinkedIn](https://linkedin.com/in/habib-sayegh), <habibsayegh7@gmail.com>). The Inter and Archivo fonts are under the
 [OFL license](assets/fonts), the [Lucide](https://lucide.dev) icons under the ISC
 license.

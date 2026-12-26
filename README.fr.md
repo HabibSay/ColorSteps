@@ -212,6 +212,6 @@ fichiers qui lui manquent.
 ## Licence
 
 [MIT](LICENSE), © 2024–2026 [HabibSay](https://github.com/HabibSay)
-(<habibsayegh7@gmail.com>). Les polices Inter et Archivo sont sous
+([LinkedIn](https://linkedin.com/in/habib-sayegh), <habibsayegh7@gmail.com>). Les polices Inter et Archivo sont sous
 [licence OFL](assets/fonts), les icônes [Lucide](https://lucide.dev) sous
 licence ISC.

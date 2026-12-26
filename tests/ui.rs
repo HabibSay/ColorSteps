@@ -261,9 +261,10 @@ fn the_heart_opens_the_support_page(cx: &mut TestAppContext) {
 fn about_leads_to_the_author(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
     bench.click("about", cx);
-    bench.click("github.com/HabibSay", cx);
-    let opened = cx.opened_url();
-    assert_eq!(opened.as_deref(), Some("https://github.com/HabibSay"));
+    for link in ["github.com/HabibSay", "linkedin.com/in/habib-sayegh"] {
+        bench.click(link, cx);
+        assert_eq!(cx.opened_url().unwrap(), format!("https://{link}"));
+    }
 }
 
 #[gpui_kit::test]

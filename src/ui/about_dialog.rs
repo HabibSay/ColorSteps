@@ -1,6 +1,10 @@
 //! « À propos » : la version, l'auteur et de quoi le joindre.
 
-use super::{assets::LOGO, texts, theme::Display};
+use super::{
+    assets::{LINKEDIN, LOGO},
+    texts,
+    theme::Display,
+};
 use gpui_kit::{
     App, IntoElement, ParentElement, SharedString, Styled, TestSupportExt, Window,
     assets::IconName,
@@ -15,18 +19,25 @@ use gpui_kit::{
 };
 
 /// Icône, texte affiché, adresse ouverte.
-const LINKS: [(IconName, &str, &str); 2] = [
-    (
-        IconName::Github,
-        "github.com/HabibSay",
-        "https://github.com/HabibSay",
-    ),
-    (
-        IconName::Mail,
-        "habibsayegh7@gmail.com",
-        "mailto:habibsayegh7@gmail.com",
-    ),
-];
+fn links() -> [(Icon, &'static str, &'static str); 3] {
+    [
+        (
+            Icon::new(IconName::Github),
+            "github.com/HabibSay",
+            "https://github.com/HabibSay",
+        ),
+        (
+            Icon::empty().path(LINKEDIN),
+            "linkedin.com/in/habib-sayegh",
+            "https://linkedin.com/in/habib-sayegh",
+        ),
+        (
+            Icon::new(IconName::Mail),
+            "habibsayegh7@gmail.com",
+            "mailto:habibsayegh7@gmail.com",
+        ),
+    ]
+}
 
 pub fn open(window: &mut Window, cx: &mut App) {
     window.open_dialog(cx, |dialog, _, cx| {
@@ -64,17 +75,16 @@ fn about(cx: &App) -> impl IntoElement + use<> {
                 .child(div().text_sm().child(texts.developed_by))
                 .child(
                     // Aligne les icônes sur le texte au-dessus.
-                    v_flex()
-                        .ml(px(-8.))
-                        .items_start()
-                        .children(LINKS.map(|(icon, text, url)| {
+                    v_flex().ml(px(-8.)).items_start().children(links().map(
+                        |(icon, text, url)| {
                             Button::new(SharedString::from(text))
                                 .ghost()
                                 .small()
-                                .icon(Icon::new(icon))
+                                .icon(icon)
                                 .label(text)
                                 .on_click(move |_, _, cx| cx.open_url(url))
-                        })),
+                        },
+                    )),
                 ),
         )
         .child(div().text_xs().text_color(muted).child(texts.copyright))

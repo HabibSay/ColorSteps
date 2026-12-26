@@ -1,13 +1,15 @@
 //! État de l'application et raccourcis clavier.
 
 use super::{
-    CONTEXT, Copy, Deselect, Help, Redo, Swap, ToggleLock, Undo,
+    About, CONTEXT, Copy, Deselect, Help, Redo, Swap, ToggleLock, Undo, about_dialog,
     color_field::{ColorField, FieldEvent, Layout},
     controls::PANEL_WIDTH,
     export_dialog::{ExportView, Saved},
     help_dialog,
     ramp::{Ramp, RampEvent},
+    texts,
     toast::Toast,
+    update_button::Offer,
 };
 use crate::{
     color::{Format, Rgb},
@@ -52,6 +54,7 @@ pub struct Workspace {
     ramp: Entity<Ramp>,
     toast: Option<Toast>,
     hide_toast: Option<Task<()>>,
+    pub(super) offer: Option<Offer>,
     session_path: Option<PathBuf>,
     pending_save: Option<Task<()>>,
     focus: FocusHandle,
@@ -71,9 +74,15 @@ impl Workspace {
             .map(Session::load)
             .unwrap_or_default();
 
-        let from =
-            cx.new(|cx| ColorField::new("from", "De", Layout::Row, palette.from, window, cx));
-        let to = cx.new(|cx| ColorField::new("to", "Vers", Layout::Row, palette.to, window, cx));
+        let texts = texts(cx);
+        let from = cx.new(|cx| {
+            let layout = Layout::Row(texts.from);
+            ColorField::new("from", texts.first_color, layout, palette.from, window, cx)
+        });
+        let to = cx.new(|cx| {
+            let layout = Layout::Row(texts.to);
+            ColorField::new("to", texts.second_color, layout, palette.to, window, cx)
+        });
         let steps = cx.new(|_| {
             SliderState::new()
                 .min(MIN_STEPS as f32)
@@ -121,6 +130,7 @@ impl Workspace {
             ramp,
             toast: None,
             hide_toast: None,
+            offer: None,
             session_path,
             pending_save: None,
             focus: cx.focus_handle(),
@@ -209,10 +219,10 @@ impl Workspace {
         };
         let code = self.format.write(color);
         cx.write_to_clipboard(ClipboardItem::new_string(code.clone()));
-        self.say(format!("{code} copié").into(), Some(color), cx);
+        self.say((texts(cx).code_copied)(&code).into(), Some(color), cx);
     }
 
-    fn say(&mut self, text: SharedString, swatch: Option<Rgb>, cx: &mut Context<Self>) {
+    pub(super) fn say(&mut self, text: SharedString, swatch: Option<Rgb>, cx: &mut Context<Self>) {
         let toast = Toast { text, swatch };
         let duration = toast.duration();
         self.toast = Some(toast);
@@ -264,10 +274,16 @@ impl Workspace {
         }
     }
 
+    pub(super) fn about(&mut self, _: &About, window: &mut Window, cx: &mut Context<Self>) {
+        if !window.has_active_dialog(cx) {
+            about_dialog::open(window, cx);
+        }
+    }
+
     pub(super) fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let view = ExportView::open(self.palette.clone(), self.format, window, cx);
         cx.subscribe(&view, |this, _, _: &Saved, cx| {
-            this.say("Image enregistrée".into(), None, cx);
+            this.say(texts(cx).image_saved.into(), None, cx);
         })
         .detach();
     }
@@ -314,7 +330,7 @@ impl Workspace {
         }));
     }
 
-    fn save(&self) {
+    pub(super) fn save(&self) {
         let Some(path) = &self.session_path else {
             return;
         };
@@ -348,6 +364,7 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::toggle_lock))
             .on_action(cx.listener(Self::swap))
             .on_action(cx.listener(Self::help))
+            .on_action(cx.listener(Self::about))
             .on_action(cx.listener(Self::deselect))
             .on_key_down(cx.listener(Self::on_key))
             .bg(cx.theme().background)

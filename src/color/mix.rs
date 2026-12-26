@@ -20,15 +20,6 @@ pub enum Mode {
 impl Mode {
     pub const ALL: [Mode; 4] = [Mode::Oklab, Mode::Oklch, Mode::Hsl, Mode::Rgb];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            Mode::Oklab => "OKLab",
-            Mode::Oklch => "OKLCH",
-            Mode::Hsl => "HSL",
-            Mode::Rgb => "RVB",
-        }
-    }
-
     /// Identifiant stable utilisé dans l'export JSON.
     pub fn id(self) -> &'static str {
         match self {
@@ -58,15 +49,6 @@ impl Easing {
         Easing::EaseOut,
         Easing::EaseInOut,
     ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Easing::Linear => "Linéaire",
-            Easing::EaseIn => "Ease-in",
-            Easing::EaseOut => "Ease-out",
-            Easing::EaseInOut => "Ease-in-out",
-        }
-    }
 
     /// Identifiant stable utilisé dans l'export JSON.
     pub fn id(self) -> &'static str {

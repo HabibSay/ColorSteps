@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
+### Added
+- English. The app follows the computer's language: French if it is in French,
+  English otherwise. The Windows installer does the same.
+- Updates from within the app: when a newer version is out, a button in the title
+  bar downloads it, checks it, installs it and reopens ColorSteps. Version 1.0.0
+  doesn't have it, so this version is the last one to install by hand.
+- A package for Macs with an Intel processor.
+- An “About” window with the version, the author and how to reach them.
+
 ## [1.0.0] - 2026-12-26
 
 The application is rewritten in Rust with GPUI. Electron, Vue and Node are gone.

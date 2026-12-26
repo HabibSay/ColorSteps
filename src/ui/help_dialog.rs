@@ -1,6 +1,6 @@
 //! Liste des raccourcis clavier.
 
-use super::Help;
+use super::{Help, texts};
 use gpui_kit::{
     App, InteractiveElement, IntoElement, Keystroke, ParentElement, Styled, TestSupportExt, Window,
     component::{WindowExt, h_flex, kbd::Kbd, v_flex},
@@ -18,7 +18,7 @@ pub fn open(window: &mut Window, cx: &mut App) {
         if opening.replace(false) {
             focus.focus(window, cx);
         }
-        dialog.title("Raccourcis clavier").w(px(420.)).child(
+        dialog.title(texts(cx).shortcuts).w(px(420.)).child(
             shortcuts(cx)
                 .track_focus(&focus)
                 .key_context(CONTEXT)
@@ -33,21 +33,19 @@ fn shortcuts(cx: &App) -> impl InteractiveElement + ParentElement + IntoElement 
             .map(Kbd::new)
             .unwrap_or_else(|_| Kbd::label(source.to_owned()))
     };
+    let texts = texts(cx);
     let rows = [
-        ("Changer de bande", vec![Kbd::label("↑"), Kbd::label("↓")]),
+        (texts.change_band, vec![Kbd::label("↑"), Kbd::label("↓")]),
         (
-            "Copier le code",
-            vec![Kbd::label("Entrée"), Kbd::label("C")],
+            texts.copy_code,
+            vec![Kbd::label(texts.enter_key), Kbd::label("C")],
         ),
-        ("Verrouiller l'étape", vec![Kbd::label("L")]),
-        ("Inverser les couleurs", vec![Kbd::label("X")]),
-        ("Annuler", vec![key("secondary-z")]),
-        ("Rétablir", vec![key("secondary-shift-z")]),
-        ("Désélectionner ou fermer", vec![Kbd::label("Échap")]),
-        (
-            "Afficher cette aide",
-            vec![Kbd::label("?"), Kbd::label("F1")],
-        ),
+        (texts.lock_step, vec![Kbd::label("L")]),
+        (texts.swap, vec![Kbd::label("X")]),
+        (texts.undo, vec![key("secondary-z")]),
+        (texts.redo, vec![key("secondary-shift-z")]),
+        (texts.deselect, vec![Kbd::label(texts.escape_key)]),
+        (texts.show_help, vec![Kbd::label("?"), Kbd::label("F1")]),
     ];
     v_flex()
         .id("shortcuts")

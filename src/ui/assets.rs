@@ -8,21 +8,30 @@ icon_assets!(
     [
         ArrowDownUp,
         CircleQuestionMark,
+        Github,
         Heart,
         ImageDown,
+        Info,
         Lock,
         LockOpen,
+        Mail,
         Pencil,
         Pipette,
         Shuffle,
     ]
 );
 
+/// Le logo, en couleurs.
+pub(super) const LOGO: &str = "logo.svg";
+
 /// Les icônes de l'application et celles des composants.
 pub struct Assets;
 
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
+        if path == LOGO {
+            return Ok(Some(Cow::Borrowed(include_bytes!("../../assets/icon.svg"))));
+        }
         match Extra.load(path)? {
             Some(icon) => Ok(Some(icon)),
             None => gpui_kit::assets::Assets.load(path),

@@ -1,6 +1,6 @@
 //! Export du dégradé en code ou en image.
 
-use super::{controls::segmented, theme::DANGER_TEXT};
+use super::{controls::segmented, texts, theme::DANGER_TEXT};
 use crate::{
     color::Format,
     export::{self, Export},
@@ -52,9 +52,9 @@ impl ExportView {
             reset: None,
         });
         let content = view.clone();
-        window.open_dialog(cx, move |dialog, _, _| {
+        window.open_dialog(cx, move |dialog, _, cx| {
             dialog
-                .title("Exporter le dégradé")
+                .title(texts(cx).export_title)
                 .w(px(640.))
                 .child(content.clone())
         });
@@ -81,6 +81,7 @@ impl ExportView {
     }
 
     fn save_png(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let texts = texts(cx);
         self.error = None;
         let folder = dirs::picture_dir()
             .or_else(dirs::home_dir)
@@ -93,7 +94,7 @@ impl ExportView {
                     Ok(Ok(path)) => path,
                     Ok(Err(error)) => {
                         eprintln!("fenêtre d'enregistrement : {error:#}");
-                        bail!("le système n'a pas pu ouvrir la fenêtre d'enregistrement");
+                        bail!(texts.no_save_dialog);
                     }
                     Err(_) => None,
                 };
@@ -117,7 +118,7 @@ impl ExportView {
                 }
                 Ok(false) => {}
                 Err(error) => {
-                    this.error = Some(format!("Image non enregistrée : {error:#}.").into());
+                    this.error = Some((texts.image_not_saved)(&format!("{error:#}")).into());
                     cx.notify();
                 }
             });
@@ -141,6 +142,7 @@ fn with_png_extension(path: PathBuf) -> PathBuf {
 
 impl Render for ExportView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let texts = texts(cx);
         let theme = cx.theme();
         let text = SharedString::from(self.text());
         v_flex()
@@ -191,7 +193,7 @@ impl Render for ExportView {
                     .child(
                         Button::new("export-png")
                             .icon(IconName::ImageDown)
-                            .label("Enregistrer en PNG")
+                            .label(texts.save_png)
                             .on_click(cx.listener(|this, _, window, cx| this.save_png(window, cx))),
                     )
                     .child(
@@ -202,7 +204,11 @@ impl Render for ExportView {
                             } else {
                                 IconName::Copy
                             })
-                            .label(if self.copied { "Copié" } else { "Copier" })
+                            .label(if self.copied {
+                                texts.copied
+                            } else {
+                                texts.copy
+                            })
                             .on_click(cx.listener(|this, _, window, cx| this.copy(window, cx))),
                     ),
             )

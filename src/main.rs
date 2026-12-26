@@ -2,7 +2,8 @@
 
 use colorsteps::{
     session::Session,
-    ui::{self, Quit, Workspace, assets::Assets},
+    ui::{self, About, Language, Quit, Workspace, assets::Assets, texts},
+    update::Updates,
 };
 use gpui_kit::{
     AppContext, Menu, MenuItem, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions,
@@ -12,10 +13,14 @@ use gpui_kit::{
 fn main() {
     gpui_kit::application().with_assets(Assets).run(|cx| {
         gpui_kit::init(cx);
-        ui::init(cx);
+        ui::init(Language::of_system(), cx);
         cx.set_menus(vec![Menu {
             name: "ColorSteps".into(),
-            items: vec![MenuItem::action("Quitter ColorSteps", Quit)],
+            items: vec![
+                MenuItem::action(texts(cx).about, About),
+                MenuItem::separator(),
+                MenuItem::action(texts(cx).quit, Quit),
+            ],
             disabled: false,
         }]);
         cx.on_window_closed(|cx, _| {
@@ -38,7 +43,11 @@ fn main() {
             ..TitleBar::window_options()
         };
         let window = gpui_kit::open_window(options, cx, |window, cx| {
-            cx.new(|cx| Workspace::new(Session::default_path(), window, cx))
+            cx.new(|cx| {
+                let mut workspace = Workspace::new(Session::default_path(), window, cx);
+                workspace.look_for_update(Updates::of_this_copy, cx);
+                workspace
+            })
         });
         cx.spawn(async move |cx| {
             // Sans fenêtre, l'application tournerait sans que rien ne le montre.

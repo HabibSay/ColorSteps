@@ -1,6 +1,6 @@
 //! Panneau de réglages.
 
-use super::{Swap, Workspace, curve::curve, swatch::swatch, theme::Display};
+use super::{Swap, Workspace, curve::curve, swatch::swatch, texts, theme::Display};
 use crate::color::{Easing, Format, Harmony, Mode};
 use gpui_kit::{
     App, Context, ElementId, IntoElement, ParentElement, SharedString, Styled, TestSupportExt,
@@ -23,6 +23,7 @@ pub const PANEL_WIDTH: f32 = 304.;
 
 impl Workspace {
     pub(super) fn controls(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let texts = texts(cx);
         let border = cx.theme().border;
         v_flex()
             .id("controls")
@@ -42,9 +43,9 @@ impl Workspace {
                     .gap_5()
                     .child(self.ends(cx))
                     .child(self.steps(cx))
-                    .child(section("Interpolation", cx).child(segmented(
+                    .child(section(texts.interpolation, cx).child(segmented(
                         "mode",
-                        Mode::ALL.map(|mode| (mode, mode.label())),
+                        Mode::ALL.map(|mode| (mode, texts.mode(mode))),
                         self.palette.mode,
                         cx,
                         cx.listener(|this, mode: &Mode, window, cx| {
@@ -53,7 +54,7 @@ impl Workspace {
                         }),
                     )))
                     .child(self.easings(cx))
-                    .child(section("Format des codes", cx).child(segmented(
+                    .child(section(texts.code_format, cx).child(segmented(
                         "format",
                         Format::ALL.map(|format| (format, format.label())),
                         self.format,
@@ -69,7 +70,7 @@ impl Workspace {
                     Button::new("export")
                         .primary()
                         .w_full()
-                        .label("Exporter")
+                        .label(texts.export)
                         .on_click(cx.listener(|this, _, window, cx| this.export(window, cx))),
                 ),
             )
@@ -91,7 +92,7 @@ impl Workspace {
                     .ghost()
                     .small()
                     .icon(IconName::ArrowDownUp)
-                    .tooltip_with_action("Inverser les couleurs", &Swap, None)
+                    .tooltip_with_action(texts(cx).swap, &Swap, None)
                     .on_click(cx.listener(|this, _, window, cx| this.swap(&Swap, window, cx))),
             )
     }
@@ -103,7 +104,7 @@ impl Workspace {
                 h_flex()
                     .items_end()
                     .justify_between()
-                    .child(label("Étapes", cx))
+                    .child(label(texts(cx).steps, cx))
                     .child(
                         div()
                             .display()
@@ -112,23 +113,24 @@ impl Workspace {
                             .child(self.palette.steps().to_string()),
                     ),
             )
-            .child(Slider::new(&self.steps).accessibility_label("Nombre d'étapes"))
+            .child(Slider::new(&self.steps).accessibility_label(texts(cx).step_count))
     }
 
     fn easings(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let texts = texts(cx);
         let selected = self.palette.easing;
         let (active, idle) = (cx.theme().foreground, cx.theme().muted_foreground);
-        section("Progression", cx).child(
+        section(texts.easing, cx).child(
             ToggleGroup::new("easing")
                 .single()
                 .outline()
-                .accessibility_label("Progression")
+                .accessibility_label(texts.easing)
                 .w_full()
                 .children(Easing::ALL.map(|easing| {
                     let checked = easing == selected;
                     Toggle::new(ElementId::Name(easing.id().into()))
                         .checked(checked)
-                        .tooltip(easing.label())
+                        .tooltip(texts.easing(easing))
                         .flex_1()
                         .h(px(48.))
                         .p(px(11.))
@@ -143,34 +145,31 @@ impl Workspace {
     }
 
     fn harmonies(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let texts = texts(cx);
         let base = self.palette.from;
         let this = cx.weak_entity();
-        section("Harmonies", cx).child(v_flex().gap_1p5().children(Harmony::ALL.map(|harmony| {
-            let this = this.clone();
-            h_flex()
-                .justify_between()
-                .child(div().text_sm().child(harmony.label()))
-                .child(
-                    h_flex()
-                        .gap_1p5()
-                        .children(harmony.of(base).into_iter().enumerate().map(|(i, color)| {
+        section(texts.harmonies, cx).child(v_flex().gap_1p5().children(Harmony::ALL.map(
+            |harmony| {
+                let this = this.clone();
+                h_flex()
+                    .justify_between()
+                    .child(div().text_sm().child(texts.harmony(harmony)))
+                    .child(h_flex().gap_1p5().children(
+                        harmony.of(base).into_iter().enumerate().map(|(i, color)| {
                             let this = this.clone();
-                            swatch(
-                                SharedString::from(format!("{}-{i}", harmony.label())),
-                                color,
-                                cx,
-                            )
-                            .xsmall()
-                            .w(px(28.))
-                            .tooltip(color.hex())
-                            .on_click(move |_, window, cx| {
-                                _ = this.update(cx, |this, cx| {
-                                    this.edit(None, window, cx, |palette| palette.to = color);
-                                });
-                            })
-                        })),
-                )
-        })))
+                            swatch(SharedString::from(format!("{harmony:?}-{i}")), color, cx)
+                                .xsmall()
+                                .w(px(28.))
+                                .tooltip(color.hex())
+                                .on_click(move |_, window, cx| {
+                                    _ = this.update(cx, |this, cx| {
+                                        this.edit(None, window, cx, |palette| palette.to = color);
+                                    });
+                                })
+                        }),
+                    ))
+            },
+        )))
     }
 }
 
@@ -206,7 +205,7 @@ where
         .w_full()
         .children(options.map(|(value, label)| {
             let checked = value == selected;
-            Toggle::new(ElementId::Name(label.into()))
+            Toggle::new(SharedString::from(format!("{id}-{label}")))
                 .label(label)
                 .checked(checked)
                 .flex_1()

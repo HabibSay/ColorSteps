@@ -4,9 +4,7 @@ use super::Help;
 use gpui_kit::{
     App, InteractiveElement, IntoElement, Keystroke, ParentElement, Styled, TestSupportExt, Window,
     component::{WindowExt, h_flex, kbd::Kbd, v_flex},
-    div,
-    prelude::*,
-    px,
+    div, px,
 };
 use std::cell::Cell;
 

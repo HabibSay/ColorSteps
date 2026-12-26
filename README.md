@@ -1,20 +1,88 @@
-# ColorSteps
+<p align="center">
+  <img src="assets/icon.svg" width="112" alt="">
+</p>
 
-Application de bureau qui génère un dégradé par étapes entre deux couleurs.
-Native, écrite en Rust avec [GPUI](https://crates.io/crates/gpui), pour Windows,
-macOS et Linux.
+<h1 align="center">ColorSteps</h1>
 
-- **3 à 17 étapes**, affichées en grandes bandes avec leur code et leur
-  contraste. Un clic copie le code.
-- **Interpolation** OKLab, OKLCH, HSL ou RVB, avec quatre courbes de progression.
-- **Étapes verrouillées** : le dégradé passe par la couleur fixée et recalcule
-  ses voisines. Un verrou garde sa place quand le nombre d'étapes change.
-- **Couleurs** par nuancier, saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`,
-  `oklch()`, noms), hasard, harmonies ou pipette sur tout l'écran.
-- **Export** en CSS, variables CSS, Tailwind 3 et 4, SCSS, JSON, SVG et PNG.
-- Annuler et rétablir, et la dernière session revient à l'ouverture.
+<p align="center">
+  Un dégradé par étapes entre deux couleurs, prêt à coller dans le code.<br>
+  Application de bureau gratuite et libre pour Windows, macOS et Linux.
+</p>
 
-## Raccourcis
+<p align="center">
+  <a href="#installer">Installer</a> ·
+  <a href="#utiliser">Utiliser</a> ·
+  <a href="#développer">Développer</a> ·
+  <a href="#soutenir-le-projet">Soutenir le projet</a>
+</p>
+
+![Un dégradé de dix étapes du bleu au rose, chaque bande avec son code et son contraste](docs/captures/degrade.png)
+
+- **De 3 à 17 étapes**, en grandes bandes avec leur code et leur contraste
+  (niveau WCAG). Un clic copie le code.
+- **Mélange au choix** : OKLab, OKLCH, HSL ou RVB, avec quatre courbes de
+  progression.
+- **Étapes verrouillées** : le dégradé passe par la couleur fixée, et ses
+  voisines suivent.
+- **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
+  harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
+- **Sept exports de code**, et l'image en PNG.
+- **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
+
+L'application fonctionne sans compte et sans réseau.
+
+## Installer
+
+Les paquets sont sur la page
+[Releases](https://github.com/HabibSay/ColorSteps/releases/latest).
+
+| Système | Fichier |
+| --- | --- |
+| Windows | `…-setup.exe`, ou `ColorSteps-portable.exe` sans installation |
+| macOS, puce Apple | `….dmg` |
+| Ubuntu 22.04, Debian 12 et plus récents | `….deb`, avec `sudo apt install ./colorsteps_*.deb` |
+| Autres Linux | `….AppImage`, à rendre exécutable avec `chmod +x` |
+
+Les paquets ne sont pas signés, ce qui déclenche un avertissement au premier
+lancement :
+
+- **Windows** : « Informations complémentaires », puis « Exécuter quand même ».
+- **macOS** : Réglages Système, « Confidentialité et sécurité », puis « Ouvrir
+  quand même ». Si macOS dit que l'application est endommagée, lancer
+  `xattr -cr /Applications/ColorSteps.app` dans le Terminal.
+
+Sur un Mac Intel, il faut [compiler l'application](#développer).
+
+## Utiliser
+
+Choisir les deux couleurs et le nombre d'étapes à gauche, puis cliquer sur une
+bande pour copier son code.
+
+### Imposer une couleur au milieu
+
+Le crayon d'une bande change sa couleur, le cadenas la fixe. Le dégradé passe
+alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
+
+![Le même dégradé, verrouillé sur un jaune à la cinquième étape](docs/captures/verrou.png)
+
+### Exporter
+
+CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON, SVG et PNG. Par exemple,
+cinq étapes pour Tailwind 4 :
+
+```css
+@theme {
+  --color-gradient-1: #0EBEFF;
+  --color-gradient-2: #8AA9EC;
+  --color-gradient-3: #BC91D9;
+  --color-gradient-4: #E172C6;
+  --color-gradient-5: #FF42B3;
+}
+```
+
+![La fenêtre d'export et ses formats](docs/captures/export.png)
+
+### Raccourcis
 
 | Touche | Action |
 | --- | --- |
@@ -26,16 +94,39 @@ macOS et Linux.
 | `Échap` | Désélectionner ou fermer |
 | `?` ou `F1` | Aide |
 
-## Développement
+### Bon à savoir
 
-Il faut une version récente de [Rust](https://rustup.rs). Sous Debian et Ubuntu,
-il faut aussi :
+- La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
+  configuration de l'utilisateur : `%APPDATA%`, `~/Library/Application Support`
+  ou `~/.config`.
+- Sous Linux, la pipette et l'enregistrement du PNG passent par les portails XDG
+  (`xdg-desktop-portal`), présents sur les bureaux courants.
 
-```
-sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
-```
+## Soutenir le projet
 
-```
+ColorSteps est gratuit, libre et sans publicité. S'il vous rend service, vous
+pouvez :
+
+- [faire un don sur GitHub Sponsors](https://github.com/sponsors/HabibSay), une
+  fois ou chaque mois ;
+- mettre une étoile au dépôt, pour aider d'autres personnes à le trouver ;
+- [signaler un problème ou proposer une idée](https://github.com/HabibSay/ColorSteps/issues).
+
+## Développer
+
+ColorSteps est écrit en [Rust](https://rustup.rs) avec
+[GPUI](https://crates.io/crates/gpui). Il faut une version récente de Rust et,
+selon le système :
+
+- **Windows** : les outils de compilation C++ de Visual Studio ;
+- **macOS** : les outils en ligne de commande, `xcode-select --install` ;
+- **Debian et Ubuntu** :
+
+  ```sh
+  sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
+  ```
+
+```sh
 cargo run                                  # lancer l'application
 cargo test                                 # moteur et interface, sans écran
 cargo clippy --all-targets -- -D warnings  # analyse
@@ -54,34 +145,29 @@ src/
 tests/ui.rs   l'interface pilotée au clavier et à la souris
 ```
 
-La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
-configuration de l'utilisateur (`%APPDATA%`, `~/Library/Application Support` ou
-`~/.config`). L'application n'accède jamais au réseau.
+### Paquets
 
-Sous Linux, la pipette et l'enregistrement du PNG passent par les portails
-XDG (`xdg-desktop-portal`), présents sur les bureaux courants.
-
-## Paquets et publication
-
-```
+```sh
 cargo install cargo-packager --locked
 cargo packager --release    # résultat dans dist/
 ```
 
-Le workflow « Package installers », lancé à la main, dépose les installateurs en
-artefacts : `.exe` (installateur et portable), `.dmg` (puces Apple seulement),
-`.deb` et `.AppImage`. Il consomme beaucoup de minutes GitHub Actions, surtout
-pour Windows et macOS. « CI » teste sous Linux à chaque pull request, et sous
-les trois systèmes quand on la lance à la main.
-Pour publier, changer `version` dans `Cargo.toml`, puis pousser l'étiquette :
+Sur GitHub, deux workflows se lancent à la main : « CI » teste sous les trois
+systèmes, et « Package installers » construit tous les paquets. Dans un dépôt
+privé, ils consomment beaucoup de minutes, surtout sous Windows et macOS. Les
+pull requests ne sont testées que sous Linux.
 
-```
+### Publier une version
+
+Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md), puis
+pousser l'étiquette :
+
+```sh
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-L'étiquette crée un brouillon de version GitHub avec les installateurs, à relire
-puis publier. Les paquets ne sont pas signés : Windows et macOS affichent un
-avertissement au premier lancement.
+GitHub prépare un brouillon de version avec tous les paquets, à relire puis
+publier.
 
 ## Licence
 

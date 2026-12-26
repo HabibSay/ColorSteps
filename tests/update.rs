@@ -142,8 +142,6 @@ fn updates(server: &str, current: &str, package: Package, folder: &tempfile::Tem
     )
 }
 
-// macOS n'a pas de version portable.
-#[cfg(not(target_os = "macos"))]
 #[gpui_kit::test]
 async fn two_clicks_replace_the_application_and_restart_it(cx: &mut TestAppContext) {
     let bench = Bench::new(release(b"nouveau", b"nouveau"), cx);
@@ -164,7 +162,6 @@ async fn two_clicks_replace_the_application_and_restart_it(cx: &mut TestAppConte
     );
 }
 
-#[cfg(not(target_os = "macos"))]
 #[gpui_kit::test]
 fn a_tampered_file_is_never_installed(cx: &mut TestAppContext) {
     for served in [&b"pirate!"[..], b"nouv", b"nouveau et plus"] {

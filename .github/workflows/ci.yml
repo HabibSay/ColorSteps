@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'audit/**']
   pull_request:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'audit/**']
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,7 +21,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Une minute macOS coûte dix fois une minute Linux : les trois systèmes
+        # ne passent qu'à la main, le reste du temps Linux suffit.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

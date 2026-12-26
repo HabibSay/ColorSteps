@@ -70,7 +70,9 @@ cargo packager --release    # résultat dans dist/
 
 Le workflow « Package installers », lancé à la main, dépose les installateurs en
 artefacts : `.exe` (installateur et portable), `.dmg` (puces Apple seulement),
-`.deb` et `.AppImage`. Il tourne aussi quand on modifie ce qui fait les paquets.
+`.deb` et `.AppImage`. Il consomme beaucoup de minutes GitHub Actions, surtout
+pour Windows et macOS. « CI » teste sous Linux à chaque pull request, et sous
+les trois systèmes quand on la lance à la main.
 Pour publier, changer `version` dans `Cargo.toml`, puis pousser l'étiquette :
 
 ```

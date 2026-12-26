@@ -3,10 +3,6 @@ name: Package installers
 on:
   workflow_dispatch:
   workflow_call:
-  # Se vérifie quand on touche à ce qui fait les paquets.
-  push:
-    branches: ['**']
-    paths: ['.github/workflows/package.yml', '.cargo/**', 'Cargo.toml', 'build.rs', 'assets/icon*/**', 'assets/icon.*']
 
 env:
   CARGO_TERM_COLOR: always
@@ -75,3 +71,4 @@ jobs:
             dist/*.deb
             dist/*.AppImage
           if-no-files-found: error
+          retention-days: 14

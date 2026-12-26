@@ -34,9 +34,7 @@ L'application fonctionne sans compte et sans réseau.
 ## Installer
 
 Les paquets sont sur la page
-[Releases](https://github.com/HabibSay/ColorSteps/releases). La première
-version, 1.0.0, est en préparation : d'ici là, il faut
-[compiler l'application](#développer).
+[Releases](https://github.com/HabibSay/ColorSteps/releases/latest).
 
 | Système | Fichier |
 | --- | --- |

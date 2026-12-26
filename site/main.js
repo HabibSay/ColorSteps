@@ -7,7 +7,6 @@ const $$ = (selector) => document.querySelectorAll(selector);
 const demo = $("#demo");
 const frame = $("#window");
 const ramp = $("#ramp");
-const picker = $("#picker");
 const output = $("#code");
 const status = $("#status");
 
@@ -61,7 +60,7 @@ async function fileFor(system, section) {
 function render(reply) {
   state.palette = reply.palette;
   exports = reply.exports;
-  const { from, to, mode, easing } = reply.palette;
+  const { from, to } = reply.palette;
 
   for (const [name, color] of [["from", from], ["to", to]]) {
     demo.elements[`${name}-picker`].value = color.toLowerCase();
@@ -72,14 +71,10 @@ function render(reply) {
   }
   demo.elements.steps.value = reply.steps.length;
   $("#count").textContent = reply.steps.length;
-  demo.elements.easing.value = easing;
-  for (const radio of $$("[name=mode], [name=path]")) radio.checked = radio.value === mode;
 
-  const focused = document.activeElement?.dataset?.key;
   ramp.classList.remove("opening");
   frame.style = fit(reply.steps);
   ramp.innerHTML = bands(reply.steps, live);
-  if (focused) ramp.querySelector(`[data-key="${focused}"]`)?.focus();
   for (const row of $$("[data-strip]")) row.innerHTML = strip(reply.modes[row.dataset.strip]);
   output.innerHTML = code(exports, state.export);
 }
@@ -110,7 +105,7 @@ function start() {
   demo.addEventListener("input", ({ target }) => {
     const { name, value } = target;
     if (name === "steps") update({ steps: Number(value) });
-    else if (name === "mode" || name === "easing") update({ [name]: value });
+    else if (name === "mode") update({ mode: value });
     else if (name === "format") {
       state.format = value;
       update();
@@ -132,15 +127,10 @@ function start() {
   ramp.addEventListener("click", ({ target }) => {
     const button = target.closest("button");
     if (!button) return;
-    const { copy: text, lock, edit } = button.dataset;
-    if (text) copy(text, fill(live.copied, text), button.parentElement.style.cssText);
-    else if (lock) update({}, { lock: Number(lock) });
-    else openPicker(Number(edit), button);
+    const text = button.dataset.copy;
+    copy(text, fill(live.copied, text), button.parentElement.style.cssText);
   });
 
-  for (const radio of $$("[name=path]")) {
-    radio.addEventListener("change", () => update({ mode: radio.value }));
-  }
   for (const radio of $$("[name=export]")) {
     radio.addEventListener("change", () => {
       state.export = radio.value;
@@ -150,20 +140,6 @@ function start() {
   $("#copy-code").addEventListener("click", () => copy(output.textContent, live.codeCopied));
   // La page montre déjà ce dégradé : seuls les autres exports manquent.
   exports = ask({ palette: state.palette, format: state.format }).exports;
-}
-
-// Un seul nuancier pour toutes les bandes : elles sont réécrites à chaque
-// changement, ce qui le refermerait s'il était dans l'une d'elles.
-let edited = 0;
-picker.addEventListener("input", () => update({}, { paint: [edited, picker.value] }));
-function openPicker(index, button) {
-  edited = index;
-  const box = button.getBoundingClientRect();
-  picker.style.left = `${box.left + scrollX}px`;
-  picker.style.top = `${box.bottom + scrollY}px`;
-  picker.value = ask({ palette: state.palette }).steps[index].color.toLowerCase();
-  if (picker.showPicker) picker.showPicker();
-  else picker.click();
 }
 
 try {

@@ -6,15 +6,15 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { ask, load } from "./engine.js";
 import { en, fr } from "./texts.mjs";
-import { bands, code, downloads, fit, icon, strip } from "./views.js";
+import { announced, bands, code, downloads, fit, icon, strip } from "./views.js";
 
 const site = (path) => new URL(path, import.meta.url);
 const read = (path) => readFileSync(site(path), "utf8");
 
 const start = {
-  palette: { from: "#FFC247", to: "#C2185B", steps: 9, mode: "oklab", easing: "linear" },
+  palette: { from: "#FFC247", to: "#C2185B", steps: 5, mode: "oklab", easing: "linear" },
   format: "hex",
-  export: "Tailwind 4",
+  export: "Variables",
 };
 
 const wasm = site("engine/target/wasm32-unknown-unknown/release/colorsteps_site.wasm");
@@ -47,7 +47,7 @@ function render({ live, page: texts, ...language }) {
     return from[name];
   };
 
-  let page = read("index.html")
+  let page = announced(read("index.html"), parts.version)
     .replace(/\{\{icon ([\w-]+)\}\}/g, (_, name) => icon(name))
     .replace(/\{\{t ([\w-]+)\}\}/g, (_, name) => pick(texts, name))
     .replace(/\{\{([\w-]+)\}\}/g, (_, name) => pick(parts, name))
@@ -62,8 +62,7 @@ function render({ live, page: texts, ...language }) {
   }
 
   // Coche les réglages de départ.
-  const { mode, easing } = start.palette;
-  const chosen = { mode, path: mode, easing, format: start.format, export: start.export };
+  const chosen = { mode: start.palette.mode, format: start.format, export: start.export };
   for (const [name, value] of Object.entries(chosen)) {
     page = page.replace(`name="${name}" value="${value}"`, "$& checked");
   }

@@ -108,7 +108,7 @@ input[aria-invalid] { border-color: #ff8a97; color: #ff8a97; }
 .count { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-size: 0.9375rem; }
 .count output { font-size: 1.75rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 input[type="range"] {
-  --at: calc((var(--n) - 3) / 14 * 100%);
+  --at: calc((var(--n) - 3) / 2 * 100%);
   appearance: none;
   grid-column: 1 / -1;
   width: 100%;
@@ -121,7 +121,7 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--text); }
 input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--text); }
 
-.choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-radius: 6px; }
+.choice { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; border-radius: 6px; }
 .choice label, .export label { position: relative; cursor: pointer; }
 .choice input, .export input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .choice span { display: grid; place-items: center; min-height: 2.1rem; border: 1px solid var(--line); font-size: 0.9375rem; }
@@ -131,9 +131,14 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 .choice label:hover span { background: var(--raised); }
 .choice :checked + span { background: var(--pressed); color: var(--text); }
 .choice :focus-visible + span, .export :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.choice svg { width: 2rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
-#ramp { --tall: clamp(31rem, 100svh - 20.5rem, 37rem); --used: 17.5rem; container-type: inline-size; display: flex; flex-direction: column; min-height: var(--tall); }
+/* Ce que la démo laisse à l'application. */
+.more { font-size: 0.875rem; color: #6aa2e6; text-decoration: none; }
+.more:hover { text-decoration: underline; }
+.choice .more { padding-left: 0.9rem; }
+.export .more { align-self: center; padding: 0.4rem 0.6rem; }
+
+#ramp { --tall: 29rem; --used: 12.5rem; container-type: inline-size; display: flex; flex-direction: column; min-height: var(--tall); }
 #ramp li {
   flex: 1 1 0;
   position: relative;
@@ -164,14 +169,9 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 #ramp .copy:focus-visible { outline: 0; }
 #ramp .copy:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -5px; border-radius: 6px; }
 #ramp .copy span { width: 1.4rem; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-#ramp [data-edit], #ramp [data-lock] { position: relative; width: 2rem; height: 2rem; border-radius: 6px; opacity: 0; }
-#ramp li:hover button, #ramp li:focus-within button, #ramp [aria-pressed="true"] { opacity: 1; }
-#ramp [aria-pressed="true"], #ramp [data-edit]:hover, #ramp [data-lock]:hover { background: var(--ink); color: var(--bg); }
-#ramp .icon { width: 1.05rem; height: 1.05rem; }
 #ramp :focus-visible { outline-color: var(--ink); outline-offset: 1px; }
 .ratio { width: 6.5rem; text-align: right; font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ratio b { display: inline-block; width: 2.1rem; font-weight: 700; }
-@media (hover: none) { #ramp [data-edit], #ramp [data-lock] { opacity: 1; } }
 
 /* À l'ouverture, les étapes se déplient entre les deux couleurs. */
 @media (prefers-reduced-motion: no-preference) {
@@ -184,15 +184,9 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 
 /* Les quatre calculs */
 
-.paths { display: grid; gap: 0.5rem; margin: 2rem -0.75rem 0; }
-.paths label { position: relative; display: grid; grid-template-columns: 17.5rem 1fr; column-gap: 1.5rem; padding: 0.75rem; border-radius: 12px; cursor: pointer; }
-.paths label:hover { background: var(--raised); }
-.paths label:has(:checked) { background: var(--raised); }
-.paths label:has(:focus-visible) { outline: 2px solid var(--accent); }
-.paths input { position: absolute; opacity: 0; }
-.paths b { display: flex; align-items: center; gap: 0.5rem; align-self: end; font-weight: 700; }
-.paths b .icon { width: 1.1rem; height: 1.1rem; color: var(--accent); visibility: hidden; }
-.paths :checked + b .icon { visibility: visible; }
+.paths { display: grid; gap: 1.5rem; margin-top: 2rem; }
+.paths li { display: grid; grid-template-columns: 17.5rem 1fr; column-gap: 1.5rem; }
+.paths b { align-self: end; font-weight: 700; }
 .paths b + span { font-size: 0.9375rem; line-height: 1.35; color: var(--quiet); text-wrap: balance; }
 .paths .strip { grid-area: 1 / 2 / 3; display: flex; height: 4rem; border-radius: 6px; overflow: hidden; }
 .strip i { flex: 1; }
@@ -205,7 +199,7 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 .export label:hover span { background: var(--raised); }
 .export :checked + span { background: var(--pressed); color: var(--text); }
 .export .button { align-self: start; min-height: 2.25rem; min-width: 7rem; margin: 0.6rem; padding: 0.25rem 0.9rem; font-size: 0.9375rem; }
-pre { grid-column: 1 / -1; overflow: auto; height: 21rem; padding: 1.25rem 1.4rem; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.65; }
+pre { grid-column: 1 / -1; overflow: auto; height: 14.5rem; padding: 1.25rem 1.4rem; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.65; }
 
 /* L'application */
 
@@ -256,7 +250,7 @@ footer > p { flex-basis: 100%; max-width: none; }
   .intro { grid-template-columns: 1fr; }
   .window { grid-template-columns: 1fr; }
   #demo { border-right: 0; border-bottom: 1px solid var(--line); }
-  #ramp { --tall: 27rem; }
+  #ramp { --tall: 25rem; }
   .app, .systems { grid-template-columns: 1fr; }
 }
 
@@ -265,20 +259,14 @@ footer > p { flex-basis: 100%; max-width: none; }
   /* La langue passe à côté du nom, le menu dessous. */
   header { justify-content: space-between; }
   header nav { order: 1; flex-basis: 100%; }
-  #ramp { --used: 12rem; }
+  #ramp { --used: 7rem; }
   #ramp li { padding-inline: 1rem; }
   #ramp .copy { gap: 0.4rem; }
   .ratio { width: 2.1rem; }
   .ratio span { display: none; }
-  .paths label { grid-template-columns: 1fr; }
+  .paths li { grid-template-columns: 1fr; }
   .paths .strip { grid-area: auto; margin-top: 0.6rem; }
   .export { grid-template-columns: 1fr; }
   .export .button { margin: 0 0.6rem 0.6rem; }
   pre { padding: 1rem; font-size: 0.875rem; }
-}
-
-/* Les codes OKLCH occupent alors toute la largeur. */
-@media (max-width: 22rem) {
-  #ramp { --used: 10rem; }
-  .ratio { display: none; }
 }

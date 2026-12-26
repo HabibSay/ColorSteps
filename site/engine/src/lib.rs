@@ -3,6 +3,9 @@
 //! Les fichiers sont ceux de l'application et non une copie : la démo donne
 //! donc exactement les mêmes codes. La page envoie une demande en JSON et
 //! reçoit tout ce qu'elle affiche.
+//!
+//! La démo donne un aperçu, pas l'application entière : cinq étapes au plus et
+//! trois exports.
 
 #[allow(dead_code)]
 #[path = "../../../src/color/mod.rs"]
@@ -16,9 +19,12 @@ pub mod palette;
 
 use color::{Format, Mode, Rgb, contrast, ink, parse};
 use export::{Export, Sheet};
-use palette::{Palette, StepKind};
+use palette::Palette;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+const STEPS: usize = 5;
+const EXPORTS: [Export; 3] = [Export::Css, Export::Variables, Export::Svg];
 
 #[derive(Deserialize)]
 struct Request {
@@ -35,8 +41,6 @@ enum Action {
     /// Couleur saisie au clavier, dans n'importe quelle écriture CSS.
     From(String),
     To(String),
-    Paint(usize, String),
-    Lock(usize),
     Swap,
 }
 
@@ -54,8 +58,6 @@ struct Band {
     ink: Rgb,
     code: String,
     contrast: f64,
-    end: bool,
-    locked: bool,
 }
 
 /// Rien si la demande est illisible, par exemple une couleur en cours de saisie.
@@ -66,24 +68,23 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
         action,
     } = serde_json::from_slice(request).ok()?;
     palette.sanitize();
+    if palette.steps() > STEPS {
+        palette.set_steps(STEPS);
+    }
     match action {
         Some(Action::From(text)) => palette.from = parse(&text)?,
         Some(Action::To(text)) => palette.to = parse(&text)?,
-        Some(Action::Paint(index, text)) => palette.set_step_color(index, parse(&text)?),
-        Some(Action::Lock(index)) => palette.toggle_lock(index),
         Some(Action::Swap) => palette.swap(),
         None => {}
     }
     let steps = palette
-        .ramp()
+        .colors()
         .into_iter()
-        .map(|step| Band {
-            color: step.color,
-            ink: ink(step.color),
-            code: format.write(step.color),
-            contrast: contrast(step.color, ink(step.color)),
-            end: step.kind == StepKind::End,
-            locked: step.kind == StepKind::Locked,
+        .map(|color| Band {
+            color,
+            ink: ink(color),
+            code: format.write(color),
+            contrast: contrast(color, ink(color)),
         })
         .collect();
     let modes = Mode::ALL
@@ -95,7 +96,7 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
         })
         .collect();
     let sheet = Sheet::of_gradient(&palette, "");
-    let exports = Export::ALL
+    let exports = EXPORTS
         .into_iter()
         .map(|export| (export.label(), export.write(&sheet, format)))
         .collect();
@@ -143,7 +144,7 @@ pub unsafe extern "C" fn release(reply: *mut u8, len: usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Export, answer};
+    use super::answer;
     use serde_json::{Value, json};
 
     fn ask(request: Value) -> Option<Value> {
@@ -160,14 +161,20 @@ mod tests {
         assert_eq!(reply["steps"].as_array().unwrap().len(), 5);
         assert_eq!(reply["steps"][0]["code"], "rgb(14, 190, 255)");
         assert_eq!(reply["steps"][0]["ink"], "#000000");
-        assert_eq!(reply["steps"][0]["end"], true);
         assert_eq!(reply["steps"][2]["color"], "#BC91D9");
         assert_eq!(reply["modes"]["oklab"][2], "#BC91D9");
         assert_ne!(reply["modes"]["rgb"][2], "#BC91D9");
-        assert_eq!(
-            reply["exports"].as_array().unwrap().len(),
-            Export::ALL.len()
-        );
+    }
+
+    #[test]
+    fn the_demo_stops_at_five_steps_and_three_exports() {
+        let many = json!({ "from": "#0EBEFF", "to": "#FF42B3", "steps": 17 });
+        let reply = ask(json!({ "palette": many })).unwrap();
+        assert_eq!(reply["steps"].as_array().unwrap().len(), 5);
+        assert_eq!(reply["palette"]["steps"], 5);
+        let exports = reply["exports"].as_array().unwrap();
+        let names: Vec<_> = exports.iter().map(|export| &export[0]).collect();
+        assert_eq!(names, ["CSS", "Variables", "SVG"]);
     }
 
     #[test]
@@ -178,11 +185,6 @@ mod tests {
         assert_eq!(act(json!({ "from": "rebeccapurple" }))["from"], "#663399");
         assert_eq!(act(json!({ "to": "hsl(0 100% 50%)" }))["to"], "#FF0000");
         assert_eq!(act(json!("swap"))["from"], "#FF42B3");
-        assert_eq!(act(json!({ "lock": 2 }))["anchors"][0]["color"], "#BC91D9");
-        assert_eq!(
-            act(json!({ "paint": [2, "#FFD166"] }))["anchors"][0]["color"],
-            "#FFD166"
-        );
     }
 
     #[test]

@@ -64,28 +64,20 @@
     <div class="count">
       <label for="steps">{{t steps}}</label>
       <output id="count" for="steps">{{steps}}</output>
-      <input type="range" name="steps" id="steps" min="3" max="17" value="{{steps}}">
+      <input type="range" name="steps" id="steps" min="3" max="5" value="{{steps}}">
+      <a class="more" href="#download">{{t more-steps}}</a>
     </div>
     <fieldset class="choice">
       <legend>{{t mode}}</legend>
       <label><input type="radio" name="mode" value="oklab"><span>OKLab</span></label>
-      <label><input type="radio" name="mode" value="oklch"><span>OKLCH</span></label>
-      <label><input type="radio" name="mode" value="hsl"><span>HSL</span></label>
       <label><input type="radio" name="mode" value="rgb"><span>{{t rgb}}</span></label>
-    </fieldset>
-    <fieldset class="choice curves">
-      <legend>{{t easing}}</legend>
-      <label><input type="radio" name="easing" value="linear" aria-label="{{t linear}}"><span><svg viewBox="0 0 32 20"><path d="M2 18L30 2"/></svg></span></label>
-      <label><input type="radio" name="easing" value="ease-in" aria-label="{{t ease-in}}"><span><svg viewBox="0 0 32 20"><path d="M2 18C11.3 18 20.7 18 30 2"/></svg></span></label>
-      <label><input type="radio" name="easing" value="ease-out" aria-label="{{t ease-out}}"><span><svg viewBox="0 0 32 20"><path d="M2 18C11.3 2 20.7 2 30 2"/></svg></span></label>
-      <label><input type="radio" name="easing" value="ease-in-out" aria-label="{{t ease-in-out}}"><span><svg viewBox="0 0 32 20"><path d="M2 18C6.7 18 11.3 18 16 10S25.3 2 30 2"/></svg></span></label>
+      <a class="more" href="#download">{{t more-two}}</a>
     </fieldset>
     <fieldset class="choice">
       <legend>{{t format}}</legend>
       <label><input type="radio" name="format" value="hex"><span>HEX</span></label>
       <label><input type="radio" name="format" value="rgb"><span>RGB</span></label>
-      <label><input type="radio" name="format" value="hsl"><span>HSL</span></label>
-      <label><input type="radio" name="format" value="oklch"><span>OKLCH</span></label>
+      <a class="more" href="#download">{{t more-two}}</a>
     </fieldset>
   </form>
 
@@ -97,12 +89,12 @@
 <section aria-labelledby="paths-title">
   <h2 id="paths-title">{{t paths-title}}</h2>
   <p>{{t paths-text}}</p>
-  <div class="paths" role="radiogroup" aria-labelledby="paths-title">
-    <label><input type="radio" name="path" value="oklab" autocomplete="off"><b>OKLab{{icon check}}</b><span>{{t oklab-text}}</span><span class="strip" data-strip="oklab">{{strip-oklab}}</span></label>
-    <label><input type="radio" name="path" value="oklch" autocomplete="off"><b>OKLCH{{icon check}}</b><span>{{t oklch-text}}</span><span class="strip" data-strip="oklch">{{strip-oklch}}</span></label>
-    <label><input type="radio" name="path" value="hsl" autocomplete="off"><b>HSL{{icon check}}</b><span>{{t hsl-text}}</span><span class="strip" data-strip="hsl">{{strip-hsl}}</span></label>
-    <label><input type="radio" name="path" value="rgb" autocomplete="off"><b>{{t rgb}}{{icon check}}</b><span>{{t rgb-text}}</span><span class="strip" data-strip="rgb">{{strip-rgb}}</span></label>
-  </div>
+  <ul class="paths">
+    <li><b>OKLab</b><span>{{t oklab-text}}</span><span class="strip" data-strip="oklab">{{strip-oklab}}</span></li>
+    <li><b>OKLCH</b><span>{{t oklch-text}}</span><span class="strip" data-strip="oklch">{{strip-oklch}}</span></li>
+    <li><b>HSL</b><span>{{t hsl-text}}</span><span class="strip" data-strip="hsl">{{strip-hsl}}</span></li>
+    <li><b>{{t rgb}}</b><span>{{t rgb-text}}</span><span class="strip" data-strip="rgb">{{strip-rgb}}</span></li>
+  </ul>
 </section>
 
 <section aria-labelledby="export-title">
@@ -113,11 +105,8 @@
       <legend class="hidden">{{t export-format}}</legend>
       <label><input type="radio" name="export" value="CSS" autocomplete="off"><span>CSS</span></label>
       <label><input type="radio" name="export" value="Variables" autocomplete="off"><span>Variables</span></label>
-      <label><input type="radio" name="export" value="Tailwind 4" autocomplete="off"><span>Tailwind 4</span></label>
-      <label><input type="radio" name="export" value="Tailwind 3" autocomplete="off"><span>Tailwind 3</span></label>
-      <label><input type="radio" name="export" value="SCSS" autocomplete="off"><span>SCSS</span></label>
-      <label><input type="radio" name="export" value="JSON" autocomplete="off"><span>JSON</span></label>
       <label><input type="radio" name="export" value="SVG" autocomplete="off"><span>SVG</span></label>
+      <a class="more" href="#download">{{t more-exports}}</a>
     </fieldset>
     <button type="button" class="button" id="copy-code">{{icon copy}}<span>{{t copy-button}}</span></button>
     <pre tabindex="0" aria-label="{{t code-label}}"><code id="code">{{code}}</code></pre>
@@ -131,10 +120,11 @@
     <figcaption>{{icon lock}}{{t app-caption}}</figcaption>
   </figure>
   <dl>
+    <div>{{icon sliders}}<dt>{{t settings}}</dt><dd>{{t settings-text}}</dd></div>
     <div>{{icon pipette}}<dt>{{t pipette}}</dt><dd>{{t pipette-text}}</dd></div>
     <div>{{icon palette}}<dt>{{t harmonies}}</dt><dd>{{t harmonies-text}}</dd></div>
     <div>{{icon file-down}}<dt>{{t files}}</dt><dd>{{t files-text}}</dd></div>
-    <div>{{icon swatch-book}}<dt>{{t library}}</dt><dd>{{t library-text}}</dd></div>
+    <div data-since="1.3.0">{{icon swatch-book}}<dt>{{t library}}</dt><dd>{{t library-text}}</dd></div>
     <div>{{icon keyboard}}<dt>{{t keyboard}}</dt><dd>{{t keyboard-text}}</dd></div>
     <div>{{icon wifi-off}}<dt>{{t offline}}</dt><dd>{{t offline-text}}</dd></div>
   </dl>
@@ -198,7 +188,6 @@
   <p>© 2024–2026 HabibSay. {{t footer}}</p>
 </footer>
 
-<input type="color" id="picker" tabindex="-1" aria-hidden="true">
 <div id="status" role="status"></div>
 </body>
 </html>

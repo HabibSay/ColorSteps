@@ -3,10 +3,10 @@ name: Package installers
 on:
   workflow_dispatch:
   workflow_call:
-  # Se vérifie lui-même quand on le modifie.
+  # Se vérifie quand on touche à ce qui fait les paquets.
   push:
     branches: ['**']
-    paths: ['.github/workflows/package.yml']
+    paths: ['.github/workflows/package.yml', '.cargo/**', 'Cargo.toml', 'build.rs']
 
 env:
   CARGO_TERM_COLOR: always

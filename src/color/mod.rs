@@ -59,6 +59,12 @@ impl Rgb {
     }
 }
 
+impl From<[u8; 3]> for Rgb {
+    fn from([r, g, b]: [u8; 3]) -> Self {
+        Self::new(r, g, b)
+    }
+}
+
 /// Une couleur s'enregistre sous la forme `#RRGGBB`.
 impl Serialize for Rgb {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {

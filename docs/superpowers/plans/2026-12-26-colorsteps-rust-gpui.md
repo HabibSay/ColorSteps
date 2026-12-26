@@ -49,12 +49,12 @@
 **Files:** Create `src/palette.rs`, `src/history.rs`.
 
 **Consumes:** Task 1. **Produces:**
-- `struct Palette { from, to: Rgb, steps: usize, mode: Mode, easing: Easing, anchors: Vec<Anchor> }`, `struct Anchor { position: f64, color: Rgb }`
+- `struct Palette { from, to: Rgb, steps: usize, mode: Mode, easing: Easing, anchors: Vec<Anchor> }`, `struct Anchor { index: usize, of: usize, color: Rgb }`
 - `Palette::ramp(&self) -> Vec<Step>`, `struct Step { color: Rgb, kind: StepKind }`, `enum StepKind { End, Locked, Free }`
 - `set_steps(usize)` (clamped), `set_step_color(index, Rgb)`, `toggle_lock(index)`, `swap()`
-- `History<T: Clone + PartialEq>`: `record(before: T, key: EditKey, now: Instant)`, `undo(current: T) -> Option<T>`, `redo(current: T) -> Option<T>`, `can_undo()`, `can_redo()`
+- `History<T, K: PartialEq>`: `record(before: T, key: Option<K>, now: Instant)`, `undo(current: T) -> Option<T>`, `redo(current: T) -> Option<T>`, `can_undo()`, `can_redo()`
 
-Rules: editing the first or last step changes `from` / `to`. A lock stores its position as a fraction, so it maps to `round(position × (steps − 1))` kept inside the ends; when two locks map to one step, the nearest wins and the other stays dormant. Inside a segment the parameter is `(e(t) − e(a)) / (e(b) − e(a))` with `e` the global easing, so a palette without locks matches the old output. `swap` mirrors lock positions. Edits with the same key within 800 ms merge into one undo entry; 200 entries at most.
+Rules: editing the first or last step changes `from` / `to`. A lock stores its position as the exact fraction `index / of`, so it maps to `round(index × (steps − 1) / of)` kept inside the ends; when two locks map to one step, the nearest wins and the other stays dormant. Inside a segment the parameter is `(e(t) − e(a)) / (e(b) − e(a))` with `e` the global easing, so a palette without locks matches the old output. `swap` mirrors lock positions. Edits with the same key within 800 ms merge into one undo entry; 200 entries at most.
 
 - [ ] Tests: no-lock ramp equals `mix` at each eased step; a locked red midpoint pulls both neighbours toward red; lock survives 10 → 9 → 10 at the same index; three locks survive 17 → 3 → 17; locking then unlocking restores the ramp; swap twice is identity; undo/redo round trip; merged slider edits undo in one step; a new edit clears redo.
 - [ ] Fail, implement, pass, commit.
@@ -74,7 +74,7 @@ Rules: editing the first or last step changes `from` / `to`. A lock stores its p
 
 **Produces:** `struct Session { palette, format, panel_open }`, `Session::load(&Path) -> Session`, `Session::save(&self, &Path) -> io::Result<()>` (temporary file then rename), `Session::default_path() -> Option<PathBuf>`.
 
-- [ ] Tests: round trip; missing, empty, truncated and non-JSON files give defaults; `steps: 900` clamps to 17; locks outside 0..1 or non-finite are dropped; unknown fields are ignored.
+- [ ] Tests: round trip; missing, empty, truncated and non-JSON files give defaults; `steps: 900` clamps to 17; locks on or outside the ends are dropped; unknown fields are ignored.
 - [ ] Fail, implement, pass, commit.
 
 ### Task 5: Screen picker

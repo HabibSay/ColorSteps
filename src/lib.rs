@@ -4,3 +4,7 @@
 //! dépendent pas de l'interface.
 
 pub mod color;
+pub mod export;
+pub mod history;
+pub mod palette;
+pub mod session;

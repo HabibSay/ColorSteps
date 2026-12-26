@@ -152,10 +152,9 @@ cargo install cargo-packager --locked
 cargo packager --release    # résultat dans dist/
 ```
 
-Sur GitHub, deux workflows se lancent à la main : « CI » teste sous les trois
-systèmes, et « Package installers » construit tous les paquets. Dans un dépôt
-privé, ils consomment beaucoup de minutes, surtout sous Windows et macOS. Les
-pull requests ne sont testées que sous Linux.
+Sur GitHub, « CI » teste chaque changement sous les trois systèmes. « Package
+installers » construit tous les paquets : à la main, ou quand un changement
+touche à leur fabrication.
 
 ### Publier une version
 

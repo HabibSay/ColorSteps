@@ -50,6 +50,9 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("?", Help, outside),
         KeyBinding::new("shift-?", Help, outside),
         KeyBinding::new("f1", Help, Some(CONTEXT)),
+        KeyBinding::new("?", Help, Some(help_dialog::CONTEXT)),
+        KeyBinding::new("shift-?", Help, Some(help_dialog::CONTEXT)),
+        KeyBinding::new("f1", Help, Some(help_dialog::CONTEXT)),
         KeyBinding::new("escape", Deselect, outside),
     ]);
     cx.on_action(|_: &Quit, cx| cx.quit());

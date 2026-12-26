@@ -9,9 +9,9 @@ use crate::{
     picker,
 };
 use gpui_kit::{
-    Anchor, App, AppContext, Bounds, Context, Entity, EventEmitter, Hsla, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point, Render,
-    SharedString, Styled, Subscription, Window,
+    Anchor, App, AppContext, Bounds, Context, Entity, EventEmitter, Hsla, InteractiveElement,
+    IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels,
+    Point, Render, SharedString, Styled, Subscription, TestSupportExt, Window,
     assets::IconName,
     canvas,
     component::{
@@ -208,7 +208,11 @@ impl ColorField {
     }
 
     /// Surface où l'on peut cliquer puis glisser, même en débordant.
-    fn surface(&self, surface: Surface, cx: &mut Context<Self>) -> gpui_kit::Div {
+    fn surface(
+        &self,
+        surface: Surface,
+        cx: &mut Context<Self>,
+    ) -> impl InteractiveElement + ParentElement + Styled + IntoElement + use<> {
         let area = match surface {
             Surface::Shade => self.shade.clone(),
             Surface::Hue => self.hue.clone(),
@@ -216,6 +220,11 @@ impl ColorField {
         let this = cx.weak_entity();
         let dragging = self.dragging == Some(surface);
         div()
+            .id(match surface {
+                Surface::Shade => "shade",
+                Surface::Hue => "hue",
+            })
+            .test_support()
             .relative()
             .w_full()
             .cursor_crosshair()
@@ -236,8 +245,15 @@ impl ColorField {
                         }
                         let moved = this.clone();
                         window.on_mouse_event(move |event: &MouseMoveEvent, _, window, cx| {
-                            _ = moved
-                                .update(cx, |this, cx| this.drag_to(event.position, window, cx));
+                            _ = moved.update(cx, |this, cx| {
+                                // Le relâchement a pu nous échapper, nuancier fermé.
+                                if event.dragging() {
+                                    this.drag_to(event.position, window, cx);
+                                } else {
+                                    this.dragging = None;
+                                    cx.notify();
+                                }
+                            });
                         });
                         window.on_mouse_event(move |_: &MouseUpEvent, _, _, cx| {
                             _ = this.update(cx, |this, cx| {

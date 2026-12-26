@@ -7,8 +7,8 @@ use colorsteps::{
     ui::{self, Workspace},
 };
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext, TestAppContext, Window, component::Root, px, size,
-    test::TestWindowExt,
+    AnyWindowHandle, App, AppContext, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point,
+    TestAppContext, Window, component::Root, point, px, size, test::TestWindowExt,
 };
 use std::path::{Path, PathBuf};
 
@@ -176,6 +176,75 @@ fn typing_a_color_updates_the_ramp(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
     bench.retype("from-text", "rgb(255 0 0)", cx);
     assert_eq!(bench.codes(cx)[0], "#FF0000");
+}
+
+/// Bouton enfoncé, déplacé ou relâché en un point de la fenêtre.
+fn mouse(event: impl gpui_kit::InputEvent, bench: &Bench, cx: &mut TestAppContext) {
+    let event = event.to_platform_input();
+    bench.act(cx, |window, cx| window.dispatch_event(event, cx));
+}
+
+#[gpui_kit::test]
+fn dragging_the_picker_follows_the_mouse_until_it_is_released(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.click("from-swatch", cx);
+    let shade = bench.act(cx, |window, _| window.find("shade").bounds());
+    let outside = shade.bottom_right() + point(px(80.), px(80.));
+    bench.act(cx, |window, cx| window.drag(shade.center(), outside, cx));
+    assert_eq!(bench.codes(cx)[0], "#000000");
+
+    mouse(moved(shade.center(), None), &bench, cx);
+    assert_eq!(bench.codes(cx)[0], "#000000");
+}
+
+#[gpui_kit::test]
+fn closing_the_picker_mid_drag_lets_go_of_it(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    // Ouvert au clavier : le relâchement d'un clic suffirait à lâcher prise.
+    let focused = (0..20).any(|_| {
+        bench.press("tab", cx);
+        bench.act(cx, |window, _| window.find("from-swatch").focused()) == Some(true)
+    });
+    assert!(focused);
+    bench.press("enter", cx);
+    let shade = bench.act(cx, |window, _| window.find("shade").bounds());
+    mouse(
+        MouseDownEvent {
+            button: MouseButton::Left,
+            position: shade.center(),
+            click_count: 1,
+            ..Default::default()
+        },
+        &bench,
+        cx,
+    );
+    let picked = bench.codes(cx);
+    bench.press("escape", cx);
+    assert!(!bench.shows("shade", cx));
+
+    bench.press("enter", cx);
+    assert!(bench.shows("shade", cx));
+    mouse(moved(shade.bottom_right(), None), &bench, cx);
+    assert_eq!(bench.codes(cx), picked);
+}
+
+fn moved(position: Point<Pixels>, pressed_button: Option<MouseButton>) -> MouseMoveEvent {
+    MouseMoveEvent {
+        position,
+        pressed_button,
+        ..Default::default()
+    }
+}
+
+#[gpui_kit::test]
+fn the_same_key_opens_and_closes_the_help(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    for key in ["?", "f1"] {
+        bench.press(key, cx);
+        assert!(bench.shows("shortcuts", cx), "{key} ouvre");
+        bench.press(key, cx);
+        assert!(!bench.shows("shortcuts", cx), "{key} ferme");
+    }
 }
 
 #[gpui_kit::test]

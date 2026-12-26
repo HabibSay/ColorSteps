@@ -7,4 +7,5 @@ pub mod color;
 pub mod export;
 pub mod history;
 pub mod palette;
+pub mod picker;
 pub mod session;

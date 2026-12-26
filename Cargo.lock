@@ -1111,12 +1111,18 @@ name = "colorsteps"
 version = "1.0.0"
 dependencies = [
  "anyhow",
+ "ashpd 0.13.13",
+ "block2 0.6.2",
  "csscolorparser",
  "dirs 7.0.0",
+ "futures",
  "gpui-kit",
  "image",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
  "serde",
  "serde_json",
+ "windows 0.62.2",
 ]
 
 [[package]]

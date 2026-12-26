@@ -1,0 +1,78 @@
+name: Package installers
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  # Se vérifie quand on touche à ce qui fait les paquets.
+  push:
+    branches: [main, 'claude/**']
+    paths: ['.github/workflows/package.yml', '.cargo/**', 'Cargo.toml', 'build.rs', 'assets/icon*/**', 'assets/icon.*']
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            formats: nsis
+          - os: macos-latest
+            formats: dmg
+          # La plus ancienne image disponible : les paquets exigent la glibc
+          # de la machine qui les construit, ou une plus récente.
+          - os: ubuntu-22.04
+            formats: deb,appimage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-binstall
+
+      - name: Install cargo-packager
+        run: cargo binstall --no-confirm cargo-packager@0.11.8
+
+      # cargo-packager 0.11.8 range AppRun en 0764 ; appimagetool refuse un
+      # AppRun que tous ne peuvent pas exécuter. Il garde celui déjà en cache.
+      - name: AppRun
+        if: runner.os == 'Linux'
+        run: |
+          tools="$HOME/.cache/.cargo-packager/AppImage"
+          mkdir -p "$tools"
+          curl -fsSL --retry 3 -o "$tools/AppRun-x86_64" \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$tools/AppRun-x86_64"
+
+      - name: Package
+        run: cargo packager --release --formats ${{ matrix.formats }}
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+
+      - name: Portable executable
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cp target/release/colorsteps.exe dist/ColorSteps-portable.exe
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: colorsteps-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14

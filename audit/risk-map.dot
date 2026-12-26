@@ -1,0 +1,36 @@
+// risk-map.dot — réseau de risques & chemins d'impact (ColorSteps)
+// Trace les enchaînements qui amplifient un risque (blast radius).
+digraph risk_map {
+  rankdir=TB;
+  node [fontname="Segoe UI", shape=box, style=rounded];
+  edge [fontname="Segoe UI", fontsize=10];
+
+  inject [label="Chaîne/entrée utilisateur\n(saisie hex, ressource distante)", fillcolor="#e8e8e8"];
+  XSS    [label="XSS dans le renderer", color=orange, fontcolor=orange];
+  nodeint [label="nodeIntegration=true\ncontextIsolation=false (S1)", color=red, fontcolor=red];
+  remote [label="require('electron')/remote\nexposé au renderer (S1)", color=red, fontcolor=red];
+  rce    [label="Exécution de code arbitraire OS", fillcolor="#ff4d4d", color=red, fontcolor=white];
+
+  csp    [label="Absence de CSP + CDN distant (S2)", color=orange, fontcolor=orange];
+  eol    [label="Electron 8 EOL + vuesax alpha (S3)", color=orange, fontcolor=orange];
+
+  phantom[label="v-hotkey non déclaré (O1)", color=red, fontcolor=red];
+  buildfail [label="Échec 'npm install && build' / CI", fillcolor="#ff4d4d", color=red, fontcolor=white];
+  noci   [label="Aucun test/CI (O3)", color=orange, fontcolor=orange];
+
+  leaks  [label="Fuites listeners DOM (O4)", color=yellow, fontcolor=yellow];
+  UX     [label="Copie/interaction erratique", fillcolor="#f5d76e"];
+  clip   [label="clipboard.clear destructif (S4)", color=yellow, fontcolor=yellow];
+
+  inject -> XSS;
+  XSS -> nodeint -> rce;
+  XSS -> remote -> rce;
+  csp -> XSS [label="facilite", style=dashed];
+  eol -> rce [label="CVEs patch non appliquées", style=dashed];
+
+  phantom -> buildfail;
+  noci -> buildfail [label="non détecté", style=dashed];
+
+  leaks -> UX;
+  clip -> UX;
+}

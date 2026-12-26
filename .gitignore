@@ -1,0 +1,11 @@
+/target/
+/dist/
+
+# Éditeurs / OS
+.idea/
+.vscode/
+*.log
+Thumbs.db
+.DS_Store
+
+.superpowers/

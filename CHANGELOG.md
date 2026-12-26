@@ -1,0 +1,60 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/) and this
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-26
+
+The application is rewritten in Rust with GPUI. Electron, Vue and Node are gone.
+
+### Added
+- OKLCH, as an interpolation mode and as a code format.
+- Undo and redo, colour swap, and the last session restored at startup.
+- Exports for Tailwind 4, SCSS and SVG. The PNG export asks where to save.
+- Saturation and hue picker for the two colours and for each step.
+- Contrast ratio and WCAG level on every band.
+- Screen picker on the whole screen, through the system on macOS and Linux and
+  with a built-in magnifier on Windows.
+- A new application icon.
+- A heart in the title bar that opens the ways to support the project.
+
+### Changed
+- Bands are horizontal rows with large codes, and ease from one gradient to the
+  next unless the system asks for reduced motion.
+- Interpolation, easing and format are visible buttons instead of dropdowns, and
+  each easing shows its curve.
+- A locked step is a point the gradient passes through: its neighbours follow,
+  and it keeps its place when the number of steps changes.
+- Text on a band is black or white, whichever contrasts most. It was below 4.5:1
+  on many colours before.
+
+## [0.1.0] - 2026-10-01
+
+### Added
+- Color engine (`src/utils/color.js`): OKLab / HSL / RGB interpolation, easing
+  curves (linear, ease-in, ease-out, ease-in-out), input parsing (hex, `rgb()`,
+  `hsl()`, CSS names), and output formatting (hex / rgb / hsl).
+- Harmony generation: complementary, analogous, triadic, monochrome — with
+  clickable suggestions and one-click apply.
+- In-app eyedropper (`EyeDropper` API) per color field.
+- Shortcuts help overlay (toggle with `?`) and a responsive collapsible
+  controls drawer.
+- Keyboard navigation: `←/→` change band, `Enter`/`C` copy, `Esc` deselect.
+- Per-band click-to-copy with a custom thin scrollbar on the controls panel.
+- CI: PR checks (lint/test/build), `release.yml` (multi-OS packaging published
+  to GitHub Releases on `v*` tags), `package.yml` (on-demand installer artifacts).
+
+### Changed
+- Migrated the build toolchain from Vue CLI 4 / webpack 4 to **electron-vite +
+  Vue 3** (no more OpenSSL/webpack workarounds).
+- Redesigned the UI to an editorial/bold "poster" layout; icons via Hugeicons.
+- Electron security: `contextIsolation` + preload IPC bridge, renderer sandbox,
+  production Content-Security-Policy, self-hosted fonts (no CDN).
+- Minimum window size raised to 900×560 for the poster layout.
+
+### Removed
+- Dead vendored assets (jQuery, minified Vue, legacy `code.js`), unused
+  dependencies, and legacy Vue CLI / webpack configuration.

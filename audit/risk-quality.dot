@@ -1,0 +1,57 @@
+// risk-quality.dot — heatmap attributs qualité × éléments × risques
+// ColorSteps. Couleurs = sévérité (red/orange/yellow/green).
+digraph risk_quality {
+  rankdir=LR;
+  node [fontname="Segoe UI", fontsize=11];
+  edge [fontname="Segoe UI", fontsize=9];
+
+  // Attributs qualité
+  subgraph cluster_quality {
+    label="Attributs qualité"; style=dashed;
+    QA_sec   [label="Sécurité", shape=box, style=rounded];
+    QA_maint [label="Maintenabilité", shape=box, style=rounded];
+    QA_rep   [label="Reproductibilité", shape=box, style=rounded];
+    QA_ux    [label="Fiabilité / UX", shape=box, style=rounded];
+  }
+
+  // Éléments d'architecture
+  subgraph cluster_elements {
+    label="Éléments"; style=dashed;
+    E_win   [label="BrowserWindow\nwebPreferences", shape=component];
+    E_rend  [label="Renderer (App/Option/All)", shape=component];
+    E_index [label="index.html", shape=component];
+    E_deps  [label="package.json / deps", shape=component];
+    E_main  [label="main.js", shape=component];
+    E_ci    [label="CI / tests", shape=component];
+  }
+
+  // Risques
+  S1 [label="S1 nodeIntegration+remote", color=red, fontcolor=red];
+  S2 [label="S2 pas de CSP + CDN", color=orange, fontcolor=orange];
+  S3 [label="S3 deps EOL/alpha", color=orange, fontcolor=orange];
+  S4 [label="S4 clipboard.clear", color=yellow, fontcolor=yellow];
+  O1 [label="O1 v-hotkey fantôme", color=red, fontcolor=red];
+  O2 [label="O2 README/deps mortes", color=yellow, fontcolor=yellow];
+  O3 [label="O3 ni test ni CI", color=orange, fontcolor=orange];
+  O4 [label="O4 fuites listeners", color=yellow, fontcolor=yellow];
+
+  // risk -> element
+  S1 -> E_win; S1 -> E_rend;
+  S2 -> E_index;
+  S3 -> E_deps;
+  S4 -> E_rend;
+  O1 -> E_main; O1 -> E_deps;
+  O2 -> E_deps;
+  O3 -> E_ci;
+  O4 -> E_rend;
+
+  // risk -> quality attribute
+  S1 -> QA_sec [weight=2];
+  S2 -> QA_sec; S2 -> QA_rep;
+  S3 -> QA_sec; S3 -> QA_maint;
+  S4 -> QA_ux;
+  O1 -> QA_rep [weight=2];
+  O2 -> QA_maint;
+  O3 -> QA_maint; O3 -> QA_rep;
+  O4 -> QA_ux; O4 -> QA_maint;
+}

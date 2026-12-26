@@ -1,24 +1,177 @@
-# ColorSteps
+<p align="center">
+  <img src="assets/icon.svg" width="112" alt="">
+</p>
 
-## Project setup
-```
-npm install
+<h1 align="center">ColorSteps</h1>
+
+<p align="center">
+  Un dégradé par étapes entre deux couleurs, prêt à coller dans le code.<br>
+  Application de bureau gratuite et libre pour Windows, macOS et Linux.
+</p>
+
+<p align="center">
+  <a href="#installer">Installer</a> ·
+  <a href="#utiliser">Utiliser</a> ·
+  <a href="#développer">Développer</a> ·
+  <a href="#soutenir-le-projet">Soutenir le projet</a>
+</p>
+
+![Un dégradé de dix étapes du bleu au rose, chaque bande avec son code et son contraste](docs/captures/degrade.png)
+
+- **De 3 à 17 étapes**, en grandes bandes avec leur code et leur contraste
+  (niveau WCAG). Un clic copie le code.
+- **Mélange au choix** : OKLab, OKLCH, HSL ou RVB, avec quatre courbes de
+  progression.
+- **Étapes verrouillées** : le dégradé passe par la couleur fixée, et ses
+  voisines suivent.
+- **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
+  harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
+- **Sept exports de code**, et l'image en PNG.
+- **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
+
+L'application fonctionne sans compte et sans réseau.
+
+## Installer
+
+Les paquets sont sur la page
+[Releases](https://github.com/HabibSay/ColorSteps/releases). La première
+version, 1.0.0, est en préparation : d'ici là, il faut
+[compiler l'application](#développer).
+
+| Système | Fichier |
+| --- | --- |
+| Windows | `…-setup.exe`, ou `ColorSteps-portable.exe` sans installation |
+| macOS, puce Apple | `….dmg` |
+| Ubuntu 22.04, Debian 12 et plus récents | `….deb`, avec `sudo apt install ./colorsteps_*.deb` |
+| Autres Linux | `….AppImage`, à rendre exécutable avec `chmod +x` |
+
+Les paquets ne sont pas signés, ce qui déclenche un avertissement au premier
+lancement :
+
+- **Windows** : « Informations complémentaires », puis « Exécuter quand même ».
+- **macOS** : Réglages Système, « Confidentialité et sécurité », puis « Ouvrir
+  quand même ». Si macOS dit que l'application est endommagée, lancer
+  `xattr -cr /Applications/ColorSteps.app` dans le Terminal.
+
+Sur un Mac Intel, il faut [compiler l'application](#développer).
+
+## Utiliser
+
+Choisir les deux couleurs et le nombre d'étapes à gauche, puis cliquer sur une
+bande pour copier son code.
+
+### Imposer une couleur au milieu
+
+Le crayon d'une bande change sa couleur, le cadenas la fixe. Le dégradé passe
+alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
+
+![Le même dégradé, verrouillé sur un jaune à la cinquième étape](docs/captures/verrou.png)
+
+### Exporter
+
+CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON, SVG et PNG. Par exemple,
+cinq étapes pour Tailwind 4 :
+
+```css
+@theme {
+  --color-gradient-1: #0EBEFF;
+  --color-gradient-2: #8AA9EC;
+  --color-gradient-3: #BC91D9;
+  --color-gradient-4: #E172C6;
+  --color-gradient-5: #FF42B3;
+}
 ```
 
-### Compiles and hot-reloads for development
-```
-npm run serve
+![La fenêtre d'export et ses formats](docs/captures/export.png)
+
+### Raccourcis
+
+| Touche | Action |
+| --- | --- |
+| `↑` `↓` | Changer de bande |
+| `Entrée` ou `C` | Copier le code |
+| `L` | Verrouiller l'étape |
+| `X` | Inverser les couleurs |
+| `Ctrl+Z`, `Ctrl+Maj+Z` | Annuler, rétablir (`⌘` sous macOS) |
+| `Échap` | Désélectionner ou fermer |
+| `?` ou `F1` | Aide |
+
+### Bon à savoir
+
+- La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
+  configuration de l'utilisateur : `%APPDATA%`, `~/Library/Application Support`
+  ou `~/.config`.
+- Sous Linux, la pipette et l'enregistrement du PNG passent par les portails XDG
+  (`xdg-desktop-portal`), présents sur les bureaux courants.
+
+## Soutenir le projet
+
+ColorSteps est gratuit, libre et sans publicité. S'il vous rend service, vous
+pouvez :
+
+- [faire un don sur GitHub Sponsors](https://github.com/sponsors/HabibSay), une
+  fois ou chaque mois ;
+- mettre une étoile au dépôt, pour aider d'autres personnes à le trouver ;
+- [signaler un problème ou proposer une idée](https://github.com/HabibSay/ColorSteps/issues).
+
+## Développer
+
+ColorSteps est écrit en [Rust](https://rustup.rs) avec
+[GPUI](https://crates.io/crates/gpui). Il faut une version récente de Rust et,
+selon le système :
+
+- **Windows** : les outils de compilation C++ de Visual Studio ;
+- **macOS** : les outils en ligne de commande, `xcode-select --install` ;
+- **Debian et Ubuntu** :
+
+  ```sh
+  sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
+  ```
+
+```sh
+cargo run                                  # lancer l'application
+cargo test                                 # moteur et interface, sans écran
+cargo clippy --all-targets -- -D warnings  # analyse
+cargo fmt                                  # mise en forme
 ```
 
-### Compiles and minifies for production
 ```
-npm run build
+src/
+  color/      couleurs, interpolation, harmonies
+  palette.rs  étapes et verrous
+  history.rs  annuler et rétablir
+  export.rs   formats d'export
+  session.rs  dernière session
+  picker/     pipette : une implémentation par système
+  ui/         interface GPUI
+tests/ui.rs   l'interface pilotée au clavier et à la souris
 ```
 
-### Lints and fixes files
-```
-npm run lint
+### Paquets
+
+```sh
+cargo install cargo-packager --locked
+cargo packager --release    # résultat dans dist/
 ```
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+Sur GitHub, « CI » teste chaque changement sous les trois systèmes. « Package
+installers » construit tous les paquets : à la main, ou quand un changement
+touche à leur fabrication.
+
+### Publier une version
+
+Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md), puis
+pousser l'étiquette :
+
+```sh
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+GitHub prépare un brouillon de version avec tous les paquets, à relire puis
+publier.
+
+## Licence
+
+[MIT](LICENSE). Les polices Inter et Archivo sont sous
+[licence OFL](assets/fonts), les icônes [Lucide](https://lucide.dev) sous
+licence ISC.

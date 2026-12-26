@@ -1,0 +1,227 @@
+//! Export du dégradé en code ou en image.
+
+use super::{controls::segmented, theme::DANGER_TEXT};
+use crate::{
+    color::Format,
+    export::{self, Export},
+    palette::Palette,
+};
+use anyhow::{Context as _, bail};
+use gpui_kit::{
+    AppContext, ClipboardItem, Context, Entity, EventEmitter, IntoElement, ParentElement, Render,
+    SharedString, Styled, Task, TestSupportExt, Window,
+    assets::IconName,
+    component::{
+        ActiveTheme, WindowExt,
+        button::{Button, ButtonVariants},
+        h_flex, v_flex,
+    },
+    div,
+    prelude::*,
+    px, rgb,
+};
+use std::{path::PathBuf, time::Duration};
+
+/// L'image a été enregistrée.
+pub struct Saved;
+
+pub struct ExportView {
+    palette: Palette,
+    format: Format,
+    kind: Export,
+    copied: bool,
+    error: Option<SharedString>,
+    reset: Option<Task<()>>,
+}
+
+impl EventEmitter<Saved> for ExportView {}
+
+impl ExportView {
+    pub fn open(
+        palette: Palette,
+        format: Format,
+        window: &mut Window,
+        cx: &mut gpui_kit::App,
+    ) -> Entity<Self> {
+        let view = cx.new(|_| Self {
+            palette,
+            format,
+            kind: Export::Css,
+            copied: false,
+            error: None,
+            reset: None,
+        });
+        let content = view.clone();
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog
+                .title("Exporter le dégradé")
+                .w(px(640.))
+                .child(content.clone())
+        });
+        view
+    }
+
+    fn text(&self) -> String {
+        self.kind.write(&self.palette, self.format)
+    }
+
+    fn copy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.write_to_clipboard(ClipboardItem::new_string(self.text()));
+        self.copied = true;
+        self.reset = Some(cx.spawn_in(window, async move |this, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(1500))
+                .await;
+            _ = this.update(cx, |this, cx| {
+                this.copied = false;
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    fn save_png(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.error = None;
+        let folder = dirs::picture_dir()
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("."));
+        let path = cx.prompt_for_new_path(&folder, Some("colorsteps.png"));
+        let colors = self.palette.colors();
+        cx.spawn_in(window, async move |this, cx| {
+            let saved = async {
+                let path = match path.await {
+                    Ok(Ok(path)) => path,
+                    Ok(Err(error)) => {
+                        eprintln!("fenêtre d'enregistrement : {error:#}");
+                        bail!("le système n'a pas pu ouvrir la fenêtre d'enregistrement");
+                    }
+                    Err(_) => None,
+                };
+                let Some(path) = path else {
+                    return Ok(false);
+                };
+                cx.background_executor()
+                    .spawn(async move {
+                        let path = with_png_extension(path);
+                        std::fs::write(&path, export::png(&colors)?)
+                            .with_context(|| format!("{}", path.display()))
+                    })
+                    .await?;
+                Ok(true)
+            }
+            .await;
+            _ = this.update_in(cx, |this, window, cx| match saved {
+                Ok(true) => {
+                    cx.emit(Saved);
+                    window.close_dialog(cx);
+                }
+                Ok(false) => {}
+                Err(error) => {
+                    this.error = Some(format!("Image non enregistrée : {error:#}.").into());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+}
+
+/// Les fenêtres d'enregistrement laissent taper un nom sans extension.
+fn with_png_extension(path: PathBuf) -> PathBuf {
+    match path.extension() {
+        Some(extension) if extension.eq_ignore_ascii_case("png") => path,
+        _ => {
+            let mut name = path.into_os_string();
+            name.push(".png");
+            name.into()
+        }
+    }
+}
+
+impl Render for ExportView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = cx.theme();
+        let text = SharedString::from(self.text());
+        v_flex()
+            .gap_4()
+            .pt_2()
+            .child(segmented(
+                "export-kind",
+                Export::ALL.map(|kind| (kind, kind.label())),
+                self.kind,
+                cx,
+                cx.listener(|this, kind: &Export, _, cx| {
+                    this.kind = *kind;
+                    this.copied = false;
+                    cx.notify();
+                }),
+            ))
+            .child(
+                div()
+                    .id("export-text")
+                    .test_support()
+                    .aria_label(text.clone())
+                    .h(px(240.))
+                    .overflow_y_scroll()
+                    .p_3()
+                    .rounded(theme.radius)
+                    .border_1()
+                    .border_color(theme.border)
+                    .bg(theme.muted)
+                    .font_family(theme.mono_font_family.clone())
+                    .text_xs()
+                    .line_height(px(18.))
+                    .child(text),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .justify_end()
+                    .when_some(self.error.clone(), |this, error| {
+                        this.child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_sm()
+                                .text_color(rgb(DANGER_TEXT))
+                                .child(error),
+                        )
+                    })
+                    .child(
+                        Button::new("export-png")
+                            .icon(IconName::ImageDown)
+                            .label("Enregistrer en PNG")
+                            .on_click(cx.listener(|this, _, window, cx| this.save_png(window, cx))),
+                    )
+                    .child(
+                        Button::new("export-copy")
+                            .primary()
+                            .icon(if self.copied {
+                                IconName::Check
+                            } else {
+                                IconName::Copy
+                            })
+                            .label(if self.copied { "Copié" } else { "Copier" })
+                            .on_click(cx.listener(|this, _, window, cx| this.copy(window, cx))),
+                    ),
+            )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn png_names_always_end_in_png() {
+        for (typed, saved) in [
+            ("a", "a.png"),
+            ("a.png", "a.png"),
+            ("a.PNG", "a.PNG"),
+            ("v1.2", "v1.2.png"),
+        ] {
+            assert_eq!(with_png_extension(typed.into()), PathBuf::from(saved));
+        }
+    }
+}

@@ -1,7 +1,0 @@
-import '@fontsource-variable/inter'
-import '@fontsource-variable/archivo'
-import './styles/tokens.css'
-import { createApp } from 'vue'
-import App from './App.vue'
-
-createApp(App).mount('#app')

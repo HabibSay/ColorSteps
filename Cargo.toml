@@ -1,0 +1,31 @@
+[package]
+name = "colorsteps"
+version = "1.0.0"
+edition = "2024"
+description = "Générateur de dégradés par étapes, natif Rust + GPUI"
+license = "MIT"
+repository = "https://github.com/HabibSay/ColorSteps"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+csscolorparser = "0.9.2"
+dirs = "7.0.0"
+gpui-kit = "1.1.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[dev-dependencies]
+gpui-kit = { version = "1.1.0", features = ["test-support"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

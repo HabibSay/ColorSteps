@@ -2,43 +2,65 @@ name: Package installers
 
 on:
   workflow_dispatch:
+  workflow_call:
+  # Se vérifie lui-même quand on le modifie.
+  push:
+    branches: ['**']
+    paths: ['.github/workflows/package.yml']
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   package:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - os: windows-latest
+            formats: nsis
+          - os: macos-latest
+            formats: dmg
+          # La plus ancienne image disponible : les paquets exigent la glibc
+          # de la machine qui les construit, ou une plus récente.
+          - os: ubuntu-22.04
+            formats: deb,appimage
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Use Node.js 20
-        uses: actions/setup-node@v4
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
         with:
-          node-version: 20
-          cache: 'npm'
+          tool: cargo-binstall
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install cargo-packager
+        run: cargo binstall --no-confirm cargo-packager@0.11.8
 
-      - name: Build (main + preload + renderer)
-        run: npm run build
-
-      - name: Package (no publish)
-        run: npx electron-builder --publish never
+      - name: Package
+        run: cargo packager --release --formats ${{ matrix.formats }}
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
 
-      - name: Upload installers
-        uses: actions/upload-artifact@v4
+      - name: Portable executable
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cp target/release/colorsteps.exe dist/ColorSteps-portable.exe
+
+      - uses: actions/upload-artifact@v7
         with:
-          name: colorsteps-${{ matrix.os }}
+          name: colorsteps-${{ runner.os }}
           path: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-            release/*.AppImage
-            release/*.deb
-            release/*.yml
-          if-no-files-found: warn
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.AppImage
+          if-no-files-found: error

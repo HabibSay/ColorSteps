@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { en, fr } from "./texts.mjs";
 import { downloads, ratio, systemOf } from "./views.js";
 
 test("le bouton suit l'ordinateur du visiteur", () => {
@@ -21,13 +22,23 @@ test("le bouton suit l'ordinateur du visiteur", () => {
 test("les liens viennent de la version publiée", () => {
   const file = (name) => ({ name, size: 7_401_859, browser_download_url: `https://exemple.test/${name}` });
   const release = { tag_name: "v2.0.0", assets: [file("colorsteps_2.0.0_x64-setup.exe"), file("ColorSteps-portable.exe")] };
-  const html = downloads(release, "windows");
+  const html = downloads(release, "windows", fr);
   assert.match(html, /exemple\.test\/colorsteps_2\.0\.0_x64-setup\.exe/);
   assert.match(html, /7,4 Mo/);
-  assert.throws(() => downloads(release, "mac"), /v2\.0\.0/);
+  assert.match(downloads(release, "windows", en), /Installer.*7\.4 MB/);
+  assert.throws(() => downloads(release, "mac", en), /v2\.0\.0/);
 });
 
 test("un contraste n'est jamais arrondi vers le haut", () => {
-  assert.match(ratio(6.99), /6,9:1.*AA</);
-  assert.match(ratio(7), /7,0:1.*AAA</);
+  assert.match(ratio(6.99, "fr"), /6,9:1.*AA</);
+  assert.match(ratio(7, "en"), /7\.0:1.*AAA</);
+});
+
+test("les deux langues disent la même chose", () => {
+  for (const part of ["page", "live"]) {
+    assert.deepEqual(Object.keys(en[part]), Object.keys(fr[part]));
+    for (const [name, text] of Object.entries(en[part])) {
+      assert.equal(text.includes("{}"), fr[part][name].includes("{}"), name);
+    }
+  }
 });

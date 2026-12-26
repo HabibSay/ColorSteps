@@ -2,6 +2,7 @@
 
 use super::{
     color_field::{ColorField, FieldEvent, Layout},
+    texts,
     theme::{Display, paint},
 };
 use crate::{
@@ -74,8 +75,10 @@ impl Ramp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let editor = cx
-            .new(|cx| ColorField::new("step", "de l'étape", Layout::Open, Rgb::BLACK, window, cx));
+        let editor = cx.new(|cx| {
+            let name = texts(cx).step_color;
+            ColorField::new("step", name, Layout::Open, Rgb::BLACK, window, cx)
+        });
         let _editor_events = cx.subscribe(&editor, |this, _, event, cx| match event {
             FieldEvent::Change { color, live } => {
                 if let Some(index) = this.editing {
@@ -189,14 +192,15 @@ impl Ramp {
         sizes: &Sizes,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let texts = texts(cx);
         let Step { color, kind } = self.steps[index];
         let text = ink(color);
         let ink_color = Hsla::from(paint(text));
         let active = self.active == Some(index);
         let code = self.format.write(color);
         let ratio = contrast(color, text);
-        let on_white = ratio_text(contrast(color, Rgb::WHITE));
-        let on_black = ratio_text(contrast(color, Rgb::BLACK));
+        let on_white = texts.ratio(contrast(color, Rgb::WHITE));
+        let on_black = texts.ratio(contrast(color, Rgb::BLACK));
 
         h_flex()
             .id(("band", index))
@@ -247,7 +251,7 @@ impl Ramp {
                         .gap_1p5()
                         .whitespace_nowrap()
                         .text_size(sizes.small)
-                        .child(ratio_text(ratio))
+                        .child(texts.ratio(ratio))
                         .child(
                             div()
                                 .w(px(32.))
@@ -255,10 +259,7 @@ impl Ramp {
                                 .child(if ratio >= 7. { "AAA" } else { "AA" }),
                         )
                         .tooltip(move |window, cx| {
-                            Tooltip::new(format!(
-                                "Contraste avec un texte blanc : {on_white}, noir : {on_black}"
-                            ))
-                            .build(window, cx)
+                            Tooltip::new((texts.contrasts)(&on_white, &on_black)).build(window, cx)
                         }),
                 )
             })
@@ -284,6 +285,7 @@ impl Ramp {
         [ink, fill]: [Hsla; 2],
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let texts = texts(cx);
         let editing = self.editing == Some(index);
         let locked = kind == StepKind::Locked;
         let style = ButtonCustomVariant::new(cx)
@@ -325,7 +327,7 @@ impl Ramp {
                             let index = open.then_some(index);
                             this.update(cx, |this, cx| this.edit(index, window, cx));
                         })
-                        .trigger(tool("edit", IconName::Pencil, "Modifier cette étape"))
+                        .trigger(tool("edit", IconName::Pencil, texts.edit_step))
                         .content(move |_, _, _| editor.clone()),
                 ),
             )
@@ -335,11 +337,11 @@ impl Ramp {
             } else {
                 reveal(active || editing || locked).child(
                     if locked {
-                        tool("lock", IconName::Lock, "Déverrouiller")
+                        tool("lock", IconName::Lock, texts.unlock)
                             .custom(closed)
                             .bg(ink)
                     } else {
-                        tool("lock", IconName::LockOpen, "Verrouiller")
+                        tool("lock", IconName::LockOpen, texts.lock)
                     }
                     .on_click(cx.listener(move |_, _, _, cx| {
                         cx.stop_propagation();
@@ -379,7 +381,7 @@ impl Render for Ramp {
             .id("ramp")
             .track_focus(&self.focus)
             .role(Role::ListBox)
-            .aria_label("Étapes du dégradé")
+            .aria_label(texts(cx).ramp)
             .size_full()
             .children((0..shown.len()).map(|index| self.band(index, shown[index], &sizes, cx)))
     }
@@ -404,12 +406,6 @@ impl Sizes {
             contrast,
         }
     }
-}
-
-/// Rapport arrondi vers le bas : 4,49 ne doit pas se lire 4,5.
-fn ratio_text(ratio: f64) -> String {
-    let tenths = (ratio * 10.).floor() as u32;
-    format!("{},{}:1", tenths / 10, tenths % 10)
 }
 
 fn blend(from: Rgb, to: Rgb, t: f64) -> Rgb {
@@ -444,12 +440,6 @@ mod tests {
         assert_eq!(resample(&colors, 3), colors);
         let more: Vec<u8> = resample(&colors, 5).iter().map(|c| c.r).collect();
         assert_eq!(more, [0, 50, 100, 150, 200]);
-    }
-
-    #[test]
-    fn ratios_never_round_up_to_a_grade() {
-        assert_eq!(ratio_text(4.499), "4,4:1");
-        assert_eq!(ratio_text(21.), "21,0:1");
     }
 
     #[test]

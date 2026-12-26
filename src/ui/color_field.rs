@@ -2,6 +2,7 @@
 
 use super::{
     swatch::swatch,
+    texts,
     theme::{DANGER_TEXT, paint},
 };
 use crate::{
@@ -40,8 +41,8 @@ pub enum FieldEvent {
 /// Disposition du champ.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Layout {
-    /// Une ligne, le nuancier s'ouvre au clic sur la pastille.
-    Row,
+    /// Une ligne avec son titre, le nuancier s'ouvre au clic sur la pastille.
+    Row(&'static str),
     /// Nuancier toujours visible, pour une bulle.
     Open,
 }
@@ -57,7 +58,8 @@ type Area = Rc<Cell<Bounds<Pixels>>>;
 
 pub struct ColorField {
     id: &'static str,
-    label: SharedString,
+    /// Pour les lecteurs d'écran.
+    name: &'static str,
     layout: Layout,
     color: Rgb,
     hsv: Hsv,
@@ -76,7 +78,7 @@ impl EventEmitter<FieldEvent> for ColorField {}
 impl ColorField {
     pub fn new(
         id: &'static str,
-        label: &'static str,
+        name: &'static str,
         layout: Layout,
         color: Rgb,
         window: &mut Window,
@@ -90,7 +92,7 @@ impl ColorField {
         let _input_events = cx.subscribe_in(&input, window, Self::on_input);
         Self {
             id,
-            label: label.into(),
+            name,
             layout,
             color,
             hsv: Hsv::following(
@@ -174,9 +176,7 @@ impl ColorField {
                     Ok(None) => {}
                     Err(error) => {
                         eprintln!("pipette : {error:#}");
-                        cx.emit(FieldEvent::Failed(
-                            "La pipette n'est pas disponible sur ce système.".into(),
-                        ));
+                        cx.emit(FieldEvent::Failed(texts(cx).picker_unavailable.into()));
                     }
                 }
             });
@@ -355,7 +355,7 @@ impl ColorField {
             .child(
                 Input::new(&self.input)
                     .id(SharedString::from(format!("{}-text", self.id)))
-                    .aria_label(format!("Couleur {}", self.label))
+                    .aria_label(self.name)
                     .small()
                     .when(self.invalid, |this| this.border_color(danger)),
             )
@@ -375,7 +375,7 @@ impl ColorField {
                         .text_xs()
                         .text_color(danger)
                         .whitespace_nowrap()
-                        .child("Couleur non reconnue"),
+                        .child(texts(cx).unknown_color),
                 ))
             })
     }
@@ -388,7 +388,7 @@ impl ColorField {
                     .ghost()
                     .small()
                     .icon(IconName::Shuffle)
-                    .tooltip("Couleur au hasard")
+                    .tooltip(texts(cx).random_color)
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.choose(Rgb::random(), false, window, cx);
                     })),
@@ -398,7 +398,7 @@ impl ColorField {
                     .ghost()
                     .small()
                     .icon(IconName::Pipette)
-                    .tooltip("Prélever à l'écran")
+                    .tooltip(texts(cx).pick_on_screen)
                     .loading(self.picking)
                     .on_click(cx.listener(|this, _, window, cx| this.pick(window, cx))),
             )
@@ -424,8 +424,8 @@ impl ColorField {
                 )
                 .small()
                 .w(px(36.))
-                .accessibility_label(format!("Nuancier, {}", self.label))
-                .tooltip("Ouvrir le nuancier"),
+                .accessibility_label(self.name)
+                .tooltip(texts(cx).open_picker),
             )
             .content(move |_, _, cx| area.update(cx, |this, cx| this.color_area(cx)))
     }
@@ -434,7 +434,7 @@ impl ColorField {
 impl Render for ColorField {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.layout {
-            Layout::Row => h_flex()
+            Layout::Row(label) => h_flex()
                 .gap_1p5()
                 .child(
                     div()
@@ -442,7 +442,7 @@ impl Render for ColorField {
                         .flex_none()
                         .text_sm()
                         .text_color(cx.theme().muted_foreground)
-                        .child(self.label.clone()),
+                        .child(label),
                 )
                 .child(self.swatch_popover(cx))
                 .child(self.text_input(cx))

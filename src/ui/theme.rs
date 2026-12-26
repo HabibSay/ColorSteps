@@ -30,7 +30,6 @@ pub fn apply(cx: &mut App) {
     if let Err(error) = cx.text_system().add_fonts(assets::fonts()) {
         eprintln!("polices embarquées illisibles : {error:#}");
     }
-    gpui_kit::component::set_locale("fr");
     Theme::change(ThemeMode::Dark, None, cx);
     Theme::update(cx, |theme| {
         let hex = |value: u32| Hsla::from(rgb(value));

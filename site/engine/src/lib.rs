@@ -20,9 +20,6 @@ use palette::{Palette, StepKind};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Sections colorées de la page, plus la dernière bande de la démo.
-const PAGE_STEPS: usize = 7;
-
 #[derive(Deserialize)]
 struct Request {
     palette: Palette,
@@ -47,38 +44,18 @@ enum Action {
 struct Reply {
     palette: Palette,
     steps: Vec<Band>,
-    modes: BTreeMap<&'static str, Vec<Swatch>>,
-    page: Vec<Swatch>,
+    modes: BTreeMap<&'static str, Vec<Rgb>>,
     exports: Vec<(&'static str, String)>,
 }
 
 #[derive(Serialize)]
-struct Swatch {
+struct Band {
     color: Rgb,
     ink: Rgb,
-}
-
-#[derive(Serialize)]
-struct Band {
-    #[serde(flatten)]
-    swatch: Swatch,
     code: String,
     contrast: f64,
     end: bool,
     locked: bool,
-}
-
-impl From<Rgb> for Swatch {
-    fn from(color: Rgb) -> Self {
-        Self {
-            color,
-            ink: ink(color),
-        }
-    }
-}
-
-fn swatches(palette: &Palette) -> Vec<Swatch> {
-    palette.colors().into_iter().map(Swatch::from).collect()
 }
 
 /// Rien si la demande est illisible, par exemple une couleur en cours de saisie.
@@ -101,7 +78,8 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
         .ramp()
         .into_iter()
         .map(|step| Band {
-            swatch: step.color.into(),
+            color: step.color,
+            ink: ink(step.color),
             code: format.write(step.color),
             contrast: contrast(step.color, ink(step.color)),
             end: step.kind == StepKind::End,
@@ -113,11 +91,9 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
         .map(|mode| {
             let mut palette = palette.clone();
             palette.mode = mode;
-            (mode.id(), swatches(&palette))
+            (mode.id(), palette.colors())
         })
         .collect();
-    let mut page = palette.clone();
-    page.set_steps(PAGE_STEPS);
     let exports = Export::ALL
         .into_iter()
         .map(|export| (export.label(), export.write(&palette, format)))
@@ -125,7 +101,6 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
     serde_json::to_vec(&Reply {
         steps,
         modes,
-        page: swatches(&page),
         exports,
         palette,
     })
@@ -186,9 +161,8 @@ mod tests {
         assert_eq!(reply["steps"][0]["ink"], "#000000");
         assert_eq!(reply["steps"][0]["end"], true);
         assert_eq!(reply["steps"][2]["color"], "#BC91D9");
-        assert_eq!(reply["modes"]["oklab"][2]["color"], "#BC91D9");
-        assert_ne!(reply["modes"]["rgb"][2]["color"], "#BC91D9");
-        assert_eq!(reply["page"].as_array().unwrap().len(), 7);
+        assert_eq!(reply["modes"]["oklab"][2], "#BC91D9");
+        assert_ne!(reply["modes"]["rgb"][2], "#BC91D9");
         assert_eq!(reply["exports"].as_array().unwrap().len(), 7);
     }
 

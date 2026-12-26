@@ -3,6 +3,7 @@
 //! `Workspace` détient tout l'état ; les autres vues affichent ce qu'il leur
 //! donne et lui renvoient des évènements.
 
+mod about_dialog;
 pub mod assets;
 mod color_field;
 mod controls;
@@ -11,18 +12,23 @@ mod export_dialog;
 mod help_dialog;
 mod ramp;
 mod swatch;
+mod texts;
 mod theme;
 mod title_bar;
 mod toast;
+mod update_button;
 mod workspace;
 
+pub use texts::{Language, texts};
 pub use workspace::Workspace;
 
 use gpui_kit::{App, KeyBinding, actions};
 
 actions!(
     colorsteps,
-    [Quit, Undo, Redo, Copy, ToggleLock, Swap, Help, Deselect]
+    [
+        About, Quit, Undo, Redo, Copy, ToggleLock, Swap, Help, Deselect
+    ]
 );
 
 /// Contexte clavier de la fenêtre.
@@ -31,7 +37,10 @@ const CONTEXT: &str = "ColorSteps";
 const OUTSIDE_INPUT: &str = "ColorSteps && !Input";
 
 /// À appeler après `gpui_kit::init`, avant d'ouvrir la fenêtre.
-pub fn init(cx: &mut App) {
+pub fn init(language: Language, cx: &mut App) {
+    cx.set_global(language);
+    // Les composants de la bibliothèque ont leurs propres textes.
+    gpui_kit::component::set_locale(language.code());
     theme::apply(cx);
     let outside = Some(OUTSIDE_INPUT);
     let (quit, undo, redo) = if cfg!(target_os = "macos") {

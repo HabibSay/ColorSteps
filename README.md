@@ -5,71 +5,88 @@
 <h1 align="center">ColorSteps</h1>
 
 <p align="center">
-  Un dégradé par étapes entre deux couleurs, prêt à coller dans le code.<br>
-  Application de bureau gratuite et libre pour Windows, macOS et Linux.
+  A gradient in steps between two colors, ready to paste into your code.<br>
+  Free and open-source desktop app for Windows, macOS and Linux.
 </p>
+
+<p align="center">English · <a href="README.fr.md">Français</a></p>
 
 <p align="center">
-  <a href="https://habibsay.github.io/ColorSteps/">Essayer en ligne</a> ·
-  <a href="#installer">Installer</a> ·
-  <a href="#utiliser">Utiliser</a> ·
-  <a href="#développer">Développer</a> ·
-  <a href="#soutenir-le-projet">Soutenir le projet</a>
+  <a href="https://habibsay.github.io/ColorSteps/">Try it online</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="#develop">Develop</a> ·
+  <a href="#support-the-project">Support the project</a>
 </p>
 
-![Un dégradé de dix étapes du bleu au rose, chaque bande avec son code et son contraste](docs/captures/degrade.png)
+![A ten-step gradient from blue to pink, each band with its code and contrast](docs/captures/en/gradient.png)
 
-- **De 3 à 17 étapes**, en grandes bandes avec leur code et leur contraste
-  (niveau WCAG). Un clic copie le code.
-- **Mélange au choix** : OKLab, OKLCH, HSL ou RVB, avec quatre courbes de
-  progression.
-- **Étapes verrouillées** : le dégradé passe par la couleur fixée, et ses
-  voisines suivent.
-- **Couleurs de toutes parts** : nuancier, pipette sur tout l'écran, hasard,
-  harmonies, ou saisie CSS (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`, noms).
-- **Sept exports de code**, et l'image en PNG.
-- **Rien ne se perd** : annuler, rétablir, et la dernière session à l'ouverture.
+- **3 to 17 steps**, in large bands with their code and contrast (WCAG level).
+  One click copies the code.
+- **Four ways to mix**: OKLab, OKLCH, HSL or RGB, each with four easing curves.
+- **Locked steps**: the gradient goes through the color you set, and its
+  neighbors follow.
+- **Colors from anywhere**: color picker, eyedropper for the whole screen,
+  random, harmonies, or CSS input (`#0EBEFF`, `rgb()`, `hsl()`, `oklch()`,
+  names).
+- **Seven code exports**, and the image as PNG.
+- **Nothing gets lost**: undo, redo, and your last session when you come back.
+- **Always up to date**: new versions install from within the app.
 
-L'application fonctionne sans compte et sans réseau.
+The app speaks English and French, following your computer's language. It needs
+no account and works offline.
 
-## Installer
+## Install
 
-Les paquets sont sur la page
-[Releases](https://github.com/HabibSay/ColorSteps/releases).
+Packages are on the
+[Releases](https://github.com/HabibSay/ColorSteps/releases) page.
 
-| Système | Fichier |
+| System | File |
 | --- | --- |
-| Windows | `…-setup.exe`, ou `ColorSteps-portable.exe` sans installation |
-| macOS, puce Apple | `….dmg` |
-| Ubuntu 22.04, Debian 12 et plus récents | `….deb`, avec `sudo apt install ./colorsteps_*.deb` |
-| Autres Linux | `….AppImage`, à rendre exécutable avec `chmod +x` |
+| Windows | `…-setup.exe`, or `ColorSteps-portable.exe` to run without installing |
+| macOS, Apple chip (M1 and later) | `…_aarch64.dmg` |
+| macOS, Intel processor | `…_x64.dmg` |
+| Ubuntu 22.04, Debian 12 and later | `….deb`, with `sudo apt install ./colorsteps_*.deb` |
+| Other Linux distributions | `….AppImage`, made executable with `chmod +x` |
 
-Les paquets ne sont pas signés, ce qui déclenche un avertissement au premier
-lancement :
+The packages aren't signed, so the first launch shows a warning:
 
-- **Windows** : « Informations complémentaires », puis « Exécuter quand même ».
-- **macOS** : Réglages Système, « Confidentialité et sécurité », puis « Ouvrir
-  quand même ». Si macOS dit que l'application est endommagée, lancer
-  `xattr -cr /Applications/ColorSteps.app` dans le Terminal.
+- **Windows**: “More info”, then “Run anyway”.
+- **macOS**: System Settings, “Privacy & Security”, then “Open Anyway”. If macOS
+  says the app is damaged, run `xattr -cr /Applications/ColorSteps.app` in
+  Terminal.
 
-Sur un Mac Intel, il faut [compiler l'application](#développer).
+### Update
 
-## Utiliser
+When it opens, ColorSteps checks whether a newer version is out. If there is
+one, a button appears in the title bar: one click downloads it, a second one
+installs it and reopens the app. Nothing is installed without those two clicks,
+and your gradient is kept.
 
-Choisir les deux couleurs et le nombre d'étapes à gauche, puis cliquer sur une
-bande pour copier son code.
+- The app only contacts GitHub, which sees your computer's IP address as any
+  website would. It sends nothing else.
+- It checks that the file it received is the published one, using its SHA-256
+  digest.
+- The `.deb` package asks for the administrator password.
+- Version 1.0.0 doesn't have this button: install the next one by hand.
 
-### Imposer une couleur au milieu
+## Use
 
-Le crayon d'une bande change sa couleur, le cadenas la fixe. Le dégradé passe
-alors par elle. Le verrou garde sa place quand le nombre d'étapes change.
+Pick the two colors and the number of steps on the left, then click a band to
+copy its code.
 
-![Le même dégradé, verrouillé sur un jaune à la cinquième étape](docs/captures/verrou.png)
+### Set a color in the middle
 
-### Exporter
+A band's pencil changes its color, and its padlock keeps it. The gradient then
+goes through that color. The lock keeps its place when the number of steps
+changes.
 
-CSS, variables CSS, Tailwind 4, Tailwind 3, SCSS, JSON, SVG et PNG. Par exemple,
-cinq étapes pour Tailwind 4 :
+![The same gradient, locked on a yellow at the fifth step](docs/captures/en/lock.png)
+
+### Export
+
+CSS, CSS variables, Tailwind 4, Tailwind 3, SCSS, JSON, SVG and PNG. For
+example, five steps for Tailwind 4:
 
 ```css
 @theme {
@@ -81,88 +98,92 @@ cinq étapes pour Tailwind 4 :
 }
 ```
 
-![La fenêtre d'export et ses formats](docs/captures/export.png)
+![The export window and its formats](docs/captures/en/export.png)
 
-### Raccourcis
+### Shortcuts
 
-| Touche | Action |
+| Key | Action |
 | --- | --- |
-| `↑` `↓` | Changer de bande |
-| `Entrée` ou `C` | Copier le code |
-| `L` | Verrouiller l'étape |
-| `X` | Inverser les couleurs |
-| `Ctrl+Z`, `Ctrl+Maj+Z` | Annuler, rétablir (`⌘` sous macOS) |
-| `Échap` | Désélectionner ou fermer |
-| `?` ou `F1` | Aide |
+| `↑` `↓` | Change band |
+| `Enter` or `C` | Copy the code |
+| `L` | Lock the step |
+| `X` | Swap colors |
+| `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo (`⌘` on macOS) |
+| `Esc` | Deselect or close |
+| `?` or `F1` | Help |
 
-### Bon à savoir
+### Good to know
 
-- La session est enregistrée dans `ColorSteps/session.json`, sous le dossier de
-  configuration de l'utilisateur : `%APPDATA%`, `~/Library/Application Support`
-  ou `~/.config`.
-- Sous Linux, la pipette et l'enregistrement du PNG passent par les portails XDG
-  (`xdg-desktop-portal`), présents sur les bureaux courants.
+- The session is saved in `ColorSteps/session.json`, in the user's configuration
+  folder: `%APPDATA%`, `~/Library/Application Support` or `~/.config`.
+- On Linux, the eyedropper and the PNG export go through XDG portals
+  (`xdg-desktop-portal`), which common desktops provide.
 
-## Soutenir le projet
+<!-- L'application 1.0.0 ouvre cette ancre. -->
+<a name="soutenir-le-projet"></a>
 
-ColorSteps est gratuit, libre et sans publicité. S'il vous rend service, vous
-pouvez :
+## Support the project
 
-- [faire un don sur GitHub Sponsors](https://github.com/sponsors/HabibSay), une
-  fois ou chaque mois ;
-- mettre une étoile au dépôt, pour aider d'autres personnes à le trouver ;
-- [signaler un problème ou proposer une idée](https://github.com/HabibSay/ColorSteps/issues).
+ColorSteps is free, open source and has no ads. If it is useful to you, you can:
 
-## Développer
+- [donate](https://github.com/sponsors/HabibSay), once or every month;
+- star the repository, which helps other people find it;
+- [report a problem or suggest an idea](https://github.com/HabibSay/ColorSteps/issues).
 
-ColorSteps est écrit en [Rust](https://rustup.rs) avec
-[GPUI](https://crates.io/crates/gpui). Il faut une version récente de Rust et,
-selon le système :
+## Develop
 
-- **Windows** : les outils de compilation C++ de Visual Studio ;
-- **macOS** : les outils en ligne de commande, `xcode-select --install` ;
-- **Debian et Ubuntu** :
+ColorSteps is written in [Rust](https://rustup.rs) with
+[GPUI](https://crates.io/crates/gpui). You need a recent version of Rust and,
+depending on the system:
+
+- **Windows**: the Visual Studio C++ build tools;
+- **macOS**: the command line tools, `xcode-select --install`;
+- **Debian and Ubuntu**:
 
   ```sh
   sudo apt install libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
   ```
 
 ```sh
-cargo run                                  # lancer l'application
-cargo test                                 # moteur et interface, sans écran
-cargo clippy --all-targets -- -D warnings  # analyse
-cargo fmt                                  # mise en forme
+cargo run                                  # start the app
+cargo test                                 # engine and interface, no screen needed
+cargo clippy --all-targets -- -D warnings  # lints
+cargo fmt                                  # formatting
 ```
 
 ```
 src/
-  color/      couleurs, interpolation, harmonies
-  palette.rs  étapes et verrous
-  history.rs  annuler et rétablir
-  export.rs   formats d'export
-  session.rs  dernière session
-  picker/     pipette : une implémentation par système
-  ui/         interface GPUI
-tests/ui.rs   l'interface pilotée au clavier et à la souris
-site/         le site et sa démo
+  color/      colors, interpolation, harmonies
+  palette.rs  steps and locks
+  history.rs  undo and redo
+  export.rs   export formats
+  session.rs  last session
+  picker/     eyedropper: one implementation per system
+  update/     updates from the published versions
+  ui/         GPUI interface, with its texts in texts.rs
+tests/        the interface driven by keyboard and mouse, and the updates
+site/         the website and its demo
 ```
 
-### Paquets
+To translate the app, add a language to `src/ui/texts.rs`: the compiler points
+out every missing text.
+
+### Packages
 
 ```sh
 cargo install cargo-packager --locked
-cargo packager --release    # résultat dans dist/
+cargo packager --release    # result in dist/
 ```
 
-Sur GitHub, « CI » teste chaque changement sous les trois systèmes. « Package
-installers » construit tous les paquets : à la main, ou quand un changement
-touche à leur fabrication.
+On GitHub, “CI” tests every change on the three systems. “Package installers”
+builds all the packages: by hand, or when a change touches how they are made.
 
-### Site
+### Website
 
-La démo du [site](https://habibsay.github.io/ColorSteps/) utilise le moteur de
-l'application, compilé en WebAssembly : `site/engine` reprend les fichiers de
-`src/` sans les copier. Pour l'écrire dans `site/dist` :
+The [website](https://habibsay.github.io/ColorSteps/) demo runs the app's own
+engine, compiled to WebAssembly: `site/engine` uses the files in `src/` without
+copying them. The page is in English and, under `/fr/`, in French: its texts are
+in `site/texts.mjs`. To write it to `site/dist`:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -171,19 +192,24 @@ curl -s https://api.github.com/repos/HabibSay/ColorSteps/releases/latest | node 
 python3 -m http.server --directory site/dist
 ```
 
-Sur GitHub, « Site » le publie à chaque changement dans `main` et à chaque
-nouvelle version, dont il reprend les liens de téléchargement.
+On GitHub, “Site” publishes it on every change to `main` and on every new
+version, whose download links it uses.
 
-### Publier une version
+### Publish a version
 
-1. Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md) et
-   fusionner dans `main`.
-2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
-   avec tous les paquets et la page du journal.
-3. Relire le brouillon et le publier, ce qui crée l'étiquette.
+1. Change `version` in `Cargo.toml`, complete the [changelog](CHANGELOG.md) and
+   merge into `main`.
+2. On GitHub, in the Actions tab, run “Release”: it prepares a draft with all the
+   packages and the changelog entry.
+3. Review the draft and publish it, which creates the tag. Installed copies then
+   offer the update: they find their file by the end of its name
+   (`_x64-setup.exe`, `_aarch64.dmg`…), so keep those.
 
-## Licence
+Running “Release” again on a published version only adds the files it lacks.
 
-[MIT](LICENSE). Les polices Inter et Archivo sont sous
-[licence OFL](assets/fonts), les icônes [Lucide](https://lucide.dev) sous
-licence ISC.
+## License
+
+[MIT](LICENSE), © 2024–2026 [HabibSay](https://github.com/HabibSay)
+([LinkedIn](https://linkedin.com/in/habib-sayegh), <habibsayegh7@gmail.com>). The Inter and Archivo fonts are under the
+[OFL license](assets/fonts), the [Lucide](https://lucide.dev) icons under the ISC
+license.

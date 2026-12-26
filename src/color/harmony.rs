@@ -18,15 +18,6 @@ impl Harmony {
         Harmony::Monochrome,
     ];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            Harmony::Complementary => "Complémentaire",
-            Harmony::Analogous => "Analogue",
-            Harmony::Triadic => "Triadique",
-            Harmony::Monochrome => "Monochrome",
-        }
-    }
-
     pub fn of(self, color: Rgb) -> Vec<Rgb> {
         let base = Hsl::from(color);
         let turn = |degrees: f64| {

@@ -44,3 +44,14 @@ jobs:
 
       - name: Tests
         run: cargo test --locked
+
+      # Pour de vrai : télécharge la dernière version et l'installe comme le
+      # ferait l'application.
+      - name: Update to the published version
+        shell: bash
+        run: |
+          COLORSTEPS_RELEASE=$(gh api 'repos/${{ github.repository }}/releases/latest' --jq '{tag_name, assets: [.assets[] | {name, size, digest, browser_download_url}]}')
+          export COLORSTEPS_RELEASE
+          cargo test --locked --test update -- --ignored
+        env:
+          GH_TOKEN: ${{ github.token }}

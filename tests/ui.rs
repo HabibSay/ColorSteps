@@ -4,7 +4,7 @@ use colorsteps::{
     color::{Format, Rgb},
     palette::StepKind,
     session::Session,
-    ui::{self, Workspace},
+    ui::{self, Language, Workspace},
 };
 use gpui_kit::{
     AnyWindowHandle, App, AppContext, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point,
@@ -115,7 +115,7 @@ const REDO: &str = if cfg!(target_os = "macos") {
 fn open(session: &Path, cx: &mut TestAppContext) -> AnyWindowHandle {
     cx.update(|cx| {
         gpui_kit::init(cx);
-        ui::init(cx);
+        ui::init(Language::French, cx);
         cx.set_reduce_motion(true);
     });
     let session = session.to_owned();
@@ -253,8 +253,18 @@ fn the_heart_opens_the_support_page(cx: &mut TestAppContext) {
     bench.click("support", cx);
     assert_eq!(
         cx.opened_url().as_deref(),
-        Some("https://github.com/HabibSay/ColorSteps#soutenir-le-projet")
+        Some("https://github.com/HabibSay/ColorSteps/blob/main/README.fr.md#soutenir-le-projet")
     );
+}
+
+#[gpui_kit::test]
+fn about_leads_to_the_author(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.click("about", cx);
+    for link in ["github.com/HabibSay", "linkedin.com/in/habib-sayegh"] {
+        bench.click(link, cx);
+        assert_eq!(cx.opened_url().unwrap(), format!("https://{link}"));
+    }
 }
 
 #[gpui_kit::test]
@@ -347,7 +357,7 @@ fn the_panel_hides_and_the_choice_is_saved(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_harmony_swatch_sets_the_second_color(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
-    bench.click("Complémentaire-0", cx);
+    bench.click("Complementary-0", cx);
     let expected = colorsteps::color::Harmony::Complementary.of(Rgb::from_u32(0x0EBEFF))[0];
     assert_eq!(bench.codes(cx)[9], expected.hex());
 }
@@ -355,12 +365,12 @@ fn a_harmony_swatch_sets_the_second_color(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn formats_change_every_code(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
-    bench.click("RGB", cx);
+    bench.click("format-RGB", cx);
     assert_eq!(bench.codes(cx)[0], "rgb(14, 190, 255)");
     assert_eq!(bench.saved(cx).format, Format::Rgb);
 
     // Recliquer sur le choix en cours ne doit pas le vider.
-    bench.click("RGB", cx);
+    bench.click("format-RGB", cx);
     assert_eq!(bench.codes(cx)[0], "rgb(14, 190, 255)");
 }
 
@@ -368,7 +378,11 @@ fn formats_change_every_code(cx: &mut TestAppContext) {
 fn export_copies_exactly_what_it_shows(cx: &mut TestAppContext) {
     let bench = Bench::new(cx);
     bench.click("export", cx);
-    for kind in ["CSS", "Tailwind 4", "SVG"] {
+    for kind in [
+        "export-kind-CSS",
+        "export-kind-Tailwind 4",
+        "export-kind-SVG",
+    ] {
         bench.click(kind, cx);
         let shown = bench.act(cx, |window, _| {
             window.find("export-text").label().unwrap().to_owned()

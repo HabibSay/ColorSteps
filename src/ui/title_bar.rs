@@ -1,6 +1,6 @@
 //! Barre de titre : panneau, annulation, aide et boutons de fenêtre.
 
-use super::{Help, Redo, Undo, Workspace, theme::Display};
+use super::{About, Help, Redo, Undo, Workspace, texts, theme::Display};
 use gpui_kit::{
     Context, IntoElement, MouseButton, ParentElement, Styled,
     assets::IconName,
@@ -13,12 +13,9 @@ use gpui_kit::{
     prelude::*,
 };
 
-/// Le README plutôt qu'une plateforme de dons : on peut en changer sans
-/// rendre faux le lien des versions déjà installées.
-const SUPPORT_URL: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "#soutenir-le-projet");
-
 impl Workspace {
     pub(super) fn title_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let texts = texts(cx);
         let button = |id: &'static str, icon: IconName| Button::new(id).ghost().small().icon(icon);
         TitleBar::new().child(
             h_flex()
@@ -37,9 +34,9 @@ impl Workspace {
                                 },
                             )
                             .tooltip(if self.panel_open {
-                                "Masquer les réglages"
+                                texts.hide_panel
                             } else {
-                                "Afficher les réglages"
+                                texts.show_panel
                             })
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_panel(cx))),
                         )
@@ -47,9 +44,10 @@ impl Workspace {
                 )
                 .child(
                     group()
+                        .children(self.update_button(cx))
                         .child(
                             button("undo", IconName::Undo2)
-                                .tooltip_with_action("Annuler", &Undo, None)
+                                .tooltip_with_action(texts.undo, &Undo, None)
                                 .disabled(!self.history.can_undo())
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.undo(&Undo, window, cx);
@@ -57,7 +55,7 @@ impl Workspace {
                         )
                         .child(
                             button("redo", IconName::Redo2)
-                                .tooltip_with_action("Rétablir", &Redo, None)
+                                .tooltip_with_action(texts.redo, &Redo, None)
                                 .disabled(!self.history.can_redo())
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.redo(&Redo, window, cx);
@@ -65,14 +63,21 @@ impl Workspace {
                         )
                         .child(
                             button("support", IconName::Heart)
-                                .tooltip("Soutenir ColorSteps")
-                                .on_click(|_, _, cx| cx.open_url(SUPPORT_URL)),
+                                .tooltip(texts.support)
+                                .on_click(|_, _, cx| cx.open_url(texts.support_url)),
                         )
                         .child(
                             button("help", IconName::CircleQuestionMark)
-                                .tooltip_with_action("Raccourcis clavier", &Help, None)
+                                .tooltip_with_action(texts.shortcuts, &Help, None)
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.help(&Help, window, cx);
+                                })),
+                        )
+                        .child(
+                            button("about", IconName::Info)
+                                .tooltip(texts.about)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.about(&About, window, cx);
                                 })),
                         ),
                 ),

@@ -1,5 +1,5 @@
 import { ask, load } from "./engine.js";
-import { bands, code, fit, icon, strip, systemOf } from "./views.js";
+import { bands, code, fill, fit, icon, strip, systemOf } from "./views.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => document.querySelectorAll(selector);
@@ -16,7 +16,8 @@ function say(text, problem = false) {
   status.classList.toggle("problem", problem);
 }
 
-let state = JSON.parse($("#state").textContent);
+// `live` : les textes que la page écrit elle-même, dans sa langue.
+const { live, ...state } = JSON.parse($("#state").textContent);
 let exports = [];
 
 // Téléchargement adapté à l'ordinateur du visiteur.
@@ -24,8 +25,8 @@ let exports = [];
 const system = systemOf(navigator);
 if (system) {
   const section = $(`#${system}`);
-  const main = $("#download");
-  main.innerHTML = `${icon(system)}<span>Télécharger pour ${section.querySelector("h3").textContent}</span>`;
+  const main = $("#get");
+  main.innerHTML = `${icon(system)}<span>${fill(live.downloadFor, section.querySelector("h3").textContent)}</span>`;
   // Sans certitude sur la distribution ou le processeur, le visiteur choisit.
   main.href = `#${system}`;
   const file = await fileFor(system, section);
@@ -69,7 +70,7 @@ function render(reply) {
   const focused = document.activeElement?.dataset?.key;
   ramp.classList.remove("opening");
   frame.style = fit(reply.steps);
-  ramp.innerHTML = bands(reply.steps);
+  ramp.innerHTML = bands(reply.steps, live);
   if (focused) ramp.querySelector(`[data-key="${focused}"]`)?.focus();
   for (const row of $$("[data-strip]")) row.innerHTML = strip(reply.modes[row.dataset.strip]);
   output.innerHTML = code(exports, state.export);
@@ -88,13 +89,13 @@ async function copy(text, target) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    say("Le navigateur refuse la copie. Sélectionnez le code à la main.", true);
+    say(live.copyRefused, true);
     return;
   }
   clearTimeout(copied);
   for (const element of $$(".copied")) element.classList.remove("copied");
   target.classList.add("copied");
-  say(`Copié : ${text}`);
+  say(fill(live.copied, text));
   copied = setTimeout(() => {
     target.classList.remove("copied");
     say("");
@@ -174,5 +175,5 @@ try {
   start();
 } catch (error) {
   console.error(error);
-  say("La démo n’a pas démarré. Rechargez la page, ou essayez l’application.", true);
+  say(live.demoFailed, true);
 }

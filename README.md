@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://habibsay.github.io/ColorSteps/">Essayer en ligne</a> ·
+  <a href="https://habibsay.github.io/ColorSteps/fr/">Essayer en ligne</a> ·
   <a href="#installer">Installer</a> ·
   <a href="#utiliser">Utiliser</a> ·
   <a href="#développer">Développer</a> ·
@@ -107,8 +107,8 @@ cinq étapes pour Tailwind 4 :
 ColorSteps est gratuit, libre et sans publicité. S'il vous rend service, vous
 pouvez :
 
-- [faire un don sur GitHub Sponsors](https://github.com/sponsors/HabibSay), une
-  fois ou chaque mois ;
+- [faire un don](https://github.com/sponsors/HabibSay), une fois ou chaque
+  mois ;
 - mettre une étoile au dépôt, pour aider d'autres personnes à le trouver ;
 - [signaler un problème ou proposer une idée](https://github.com/HabibSay/ColorSteps/issues).
 
@@ -161,7 +161,8 @@ touche à leur fabrication.
 
 La démo du [site](https://habibsay.github.io/ColorSteps/) utilise le moteur de
 l'application, compilé en WebAssembly : `site/engine` reprend les fichiers de
-`src/` sans les copier. Pour l'écrire dans `site/dist` :
+`src/` sans les copier. La page est en anglais et, sous `/fr/`, en français : les
+textes sont dans `site/texts.mjs`. Pour l'écrire dans `site/dist` :
 
 ```sh
 rustup target add wasm32-unknown-unknown

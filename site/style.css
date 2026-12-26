@@ -10,6 +10,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 
+:root:lang(fr) { --copied: "Copié"; }
 :root {
   color-scheme: dark;
   --page: #16181f;
@@ -20,6 +21,7 @@
   --quiet: #a3a9b6;
   --accent: #4c8ddd;
   --edge: max(1.25rem, 4vw, (100vw - 80rem) / 2);
+  --copied: "Copied";
   --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   background: var(--page);
   color: var(--text);
@@ -71,12 +73,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* Haut de page */
 
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 1.1rem; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.6rem; padding-block: 1.1rem; }
+.language { font-weight: 550; }
 .name { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: -0.3rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; }
+header nav { margin-left: auto; }
 nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.6rem; font-weight: 550; }
-nav a { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; text-decoration: none; }
-nav a:hover { text-decoration: underline; }
-nav .icon { width: 1.125rem; height: 1.125rem; color: var(--quiet); }
+nav a, .language { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; text-decoration: none; }
+nav a:hover, .language:hover { text-decoration: underline; }
+nav .icon, .language .icon { width: 1.125rem; height: 1.125rem; color: var(--quiet); }
 
 .intro { display: grid; grid-template-columns: 1fr minmax(20rem, 29rem); gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: end; padding-block: clamp(1.5rem, 3vw, 2.5rem) clamp(1.5rem, 2.5vw, 2.25rem); }
 .intro p { color: var(--quiet); }
@@ -170,7 +174,7 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 .ratio { width: 6.5rem; text-align: right; font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ratio b { display: inline-block; width: 2.1rem; font-weight: 700; }
 #ramp .copied .ratio { font-size: 0; }
-#ramp .copied .ratio::after { content: "Copié"; font-size: 0.9375rem; font-weight: 700; }
+#ramp .copied .ratio::after { content: var(--copied); font-size: 0.9375rem; font-weight: 700; }
 @media (hover: none) { #ramp [data-edit], #ramp [data-lock] { opacity: 1; } }
 
 /* À l'ouverture, les étapes se déplient entre les deux couleurs. */
@@ -204,7 +208,7 @@ input[type="range"]::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; bo
 .export :checked + span { background: var(--pressed); color: var(--text); }
 .export .button { align-self: start; min-height: 2.25rem; min-width: 7rem; margin: 0.6rem; padding: 0.25rem 0.9rem; font-size: 0.9375rem; }
 .export .copied span { font-size: 0; }
-.export .copied span::after { content: "Copié"; font-size: 0.9375rem; }
+.export .copied span::after { content: var(--copied); font-size: 0.9375rem; }
 pre { grid-column: 1 / -1; overflow: auto; height: 21rem; padding: 1.25rem 1.4rem; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.65; }
 
 /* L'application */
@@ -256,6 +260,9 @@ footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content:
 
 @media (max-width: 40rem) {
   nav { gap: 0.25rem 1.1rem; }
+  /* La langue passe à côté du nom, le menu dessous. */
+  header { justify-content: space-between; }
+  header nav { order: 1; flex-basis: 100%; }
   #ramp { --used: 12rem; }
   #ramp li { padding-inline: 1rem; }
   #ramp .copy { gap: 0.4rem; }

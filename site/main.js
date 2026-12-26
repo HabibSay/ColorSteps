@@ -1,10 +1,11 @@
 import { ask, load } from "./engine.js";
-import { bands, code, fit, strip, systemOf, theme } from "./views.js";
+import { bands, code, fit, icon, strip, systemOf } from "./views.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => document.querySelectorAll(selector);
 
 const demo = $("#demo");
+const frame = $("#window");
 const ramp = $("#ramp");
 const picker = $("#picker");
 const output = $("#code");
@@ -24,16 +25,26 @@ const system = systemOf(navigator);
 if (system) {
   const section = $(`#${system}`);
   const main = $("#download");
-  section.classList.add("yours");
-  main.firstChild.data = `Télécharger pour ${section.querySelector("h3").textContent}`;
-  if (system === "linux") {
-    // Rien n'indique la distribution : au visiteur de choisir entre les deux.
-    main.href = "#linux";
-  } else {
-    main.href = section.querySelector("a").href;
+  main.innerHTML = `${icon(system)}<span>Télécharger pour ${section.querySelector("h3").textContent}</span>`;
+  // Sans certitude sur la distribution ou le processeur, le visiteur choisit.
+  main.href = `#${system}`;
+  const file = await fileFor(system, section);
+  if (file) {
+    main.href = file.href;
+    file.classList.add("primary");
     // Le premier lancement demande une explication, à lire pendant l'attente.
     main.addEventListener("click", () => setTimeout(() => section.scrollIntoView(), 400));
   }
+}
+
+async function fileFor(system, section) {
+  if (system === "windows") return section.querySelector("a");
+  if (system === "linux") return null;
+  // Seuls les navigateurs issus de Chromium distinguent les deux sortes de Mac.
+  const hints = await navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).catch(() => null);
+  return hints?.architecture
+    ? section.querySelector(`[data-processor="${hints.architecture}"]`)
+    : null;
 }
 
 // Démo.
@@ -43,8 +54,6 @@ function render(reply) {
   exports = reply.exports;
   const { from, to, mode, easing } = reply.palette;
 
-  document.documentElement.style = theme(reply.page);
-  $("meta[name=theme-color]").content = from;
   for (const [name, color] of [["from", from], ["to", to]]) {
     demo.elements[`${name}-picker`].value = color.toLowerCase();
     const field = demo.elements[name];
@@ -59,7 +68,7 @@ function render(reply) {
 
   const focused = document.activeElement?.dataset?.key;
   ramp.classList.remove("opening");
-  ramp.style = fit(reply.steps);
+  frame.style = fit(reply.steps);
   ramp.innerHTML = bands(reply.steps);
   if (focused) ramp.querySelector(`[data-key="${focused}"]`)?.focus();
   for (const row of $$("[data-strip]")) row.innerHTML = strip(reply.modes[row.dataset.strip]);
@@ -101,7 +110,10 @@ function start() {
     const { name, value } = target;
     if (name === "steps") update({ steps: Number(value) });
     else if (name === "mode" || name === "easing") update({ [name]: value });
-    else if (name.endsWith("-picker")) update({}, { [name.replace("-picker", "")]: value });
+    else if (name === "format") {
+      state.format = value;
+      update();
+    } else if (name.endsWith("-picker")) update({}, { [name.replace("-picker", "")]: value });
     else if (!update({}, { [name]: value })) target.setAttribute("aria-invalid", "true");
   });
   // En quittant un champ, il reprend la dernière couleur valide.
@@ -112,9 +124,9 @@ function start() {
     }
   });
   $("#swap").addEventListener("click", () => update({}, "swap"));
-  $("#shuffle").addEventListener("click", () => {
-    update({ from: random().toUpperCase(), to: random().toUpperCase(), anchors: [] });
-  });
+  for (const button of $$("[data-shuffle]")) {
+    button.addEventListener("click", () => update({}, { [button.dataset.shuffle]: random() }));
+  }
 
   ramp.addEventListener("click", ({ target }) => {
     const button = target.closest("button");
@@ -127,12 +139,6 @@ function start() {
 
   for (const radio of $$("[name=path]")) {
     radio.addEventListener("change", () => update({ mode: radio.value }));
-  }
-  for (const radio of $$("[name=format]")) {
-    radio.addEventListener("change", () => {
-      state.format = radio.value;
-      update();
-    });
   }
   for (const radio of $$("[name=export]")) {
     radio.addEventListener("change", () => {

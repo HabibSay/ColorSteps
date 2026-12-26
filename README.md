@@ -40,7 +40,8 @@ Les paquets sont sur la page
 | Système | Fichier |
 | --- | --- |
 | Windows | `…-setup.exe`, ou `ColorSteps-portable.exe` sans installation |
-| macOS, puce Apple | `….dmg` |
+| macOS, puce Apple (M1 et plus récentes) | `…_aarch64.dmg` |
+| macOS, processeur Intel | `…_x64.dmg` |
 | Ubuntu 22.04, Debian 12 et plus récents | `….deb`, avec `sudo apt install ./colorsteps_*.deb` |
 | Autres Linux | `….AppImage`, à rendre exécutable avec `chmod +x` |
 
@@ -51,8 +52,6 @@ lancement :
 - **macOS** : Réglages Système, « Confidentialité et sécurité », puis « Ouvrir
   quand même ». Si macOS dit que l'application est endommagée, lancer
   `xattr -cr /Applications/ColorSteps.app` dans le Terminal.
-
-Sur un Mac Intel, il faut [compiler l'application](#développer).
 
 ## Utiliser
 
@@ -181,6 +180,9 @@ nouvelle version, dont il reprend les liens de téléchargement.
 2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
    avec tous les paquets et la page du journal.
 3. Relire le brouillon et le publier, ce qui crée l'étiquette.
+
+Relancer « Release » sur une version déjà publiée lui ajoute seulement les
+fichiers qui lui manquent.
 
 ## Licence
 

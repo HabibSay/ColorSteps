@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="fr" style="{{theme}}">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ColorSteps : des dégradés par étapes, prêts à coller dans le code</title>
 <meta name="description" content="Application de bureau gratuite et libre pour Windows, macOS et Linux. Choisissez deux couleurs, copiez les étapes entre les deux. À essayer sur la page.">
-<meta name="theme-color" content="{{from}}">
+<meta name="theme-color" content="#16181F">
 <link rel="canonical" href="https://habibsay.github.io/ColorSteps/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
@@ -22,44 +22,40 @@
 <script type="module" src="main.js"></script>
 </head>
 <body>
-
-<svg class="symbols" aria-hidden="true">
-  <symbol id="mark" viewBox="84 84 300 344"><path fill="currentColor" d="M262.0 84.1A172 172 0 0 1 383.8 140.9L355.6 166.3A134 134 0 0 0 260.7 122.1ZM136.5 132.3A172 172 0 0 1 262.0 84.1L260.2 137.1A119 119 0 0 0 173.3 170.4ZM84.0 256.0A172 172 0 0 1 136.5 132.3L183.8 181.2A104 104 0 0 0 152.0 256.0ZM136.5 379.7A172 172 0 0 1 84.0 256.0L167.0 256.0A89 89 0 0 0 194.2 320.0ZM262.0 427.9A172 172 0 0 1 136.5 379.7L204.6 309.2A74 74 0 0 0 258.6 330.0ZM383.8 371.1A172 172 0 0 1 262.0 427.9L258.1 315.0A59 59 0 0 0 299.8 295.5Z"/></symbol>
-  <symbol id="pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></symbol>
-  <symbol id="lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-  <symbol id="unlock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
-</svg>
+{{icons}}
 
 <a class="skip" href="#telecharger">Aller aux téléchargements</a>
 
-<header class="band" style="--bg:var(--c0);--ink:var(--i0)">
-  <a class="name" href="./"><svg aria-hidden="true"><use href="#mark"/></svg>ColorSteps</a>
+<header>
+  <a class="name" href="./"><img src="icon.svg" width="40" height="40" alt="">ColorSteps</a>
   <nav aria-label="Liens principaux">
-    <a href="#telecharger">Télécharger</a>
-    <a href="https://github.com/HabibSay/ColorSteps">GitHub</a>
-    <a href="https://github.com/sponsors/HabibSay">Soutenir</a>
+    <a href="#telecharger">{{icon download}}Télécharger</a>
+    <a href="https://github.com/HabibSay/ColorSteps">{{icon github}}GitHub</a>
+    <a href="https://github.com/sponsors/HabibSay">{{icon heart}}Soutenir</a>
   </nav>
 </header>
 
 <main>
-<div class="band hero" style="--bg:var(--c0);--ink:var(--i0)">
-  <div class="intro">
-    <h1>Un dégradé par étapes, prêt à coller dans le code.</h1>
-    <p>Changez les couleurs, puis cliquez sur une bande pour copier son code. L’application fait de même sur votre ordinateur, avec une pipette pour prélever n’importe quelle couleur à l’écran.</p>
-    <p class="get"><a class="button full" id="download" href="#telecharger">Télécharger</a>
-    <span>Gratuit et libre, pour Windows, macOS et Linux</span></p>
+<div class="intro">
+  <h1>Un dégradé par étapes, prêt à coller dans le code.</h1>
+  <div>
+    <p>Essayez ici : changez les couleurs, puis cliquez sur une bande pour copier son code. L’application fait de même sur votre ordinateur, avec une pipette pour tout l’écran.</p>
+    <p class="get"><a class="button primary" id="download" href="#telecharger">{{icon download}}<span>Télécharger</span></a> <small>Gratuit et libre, pour Windows, macOS et Linux</small></p>
   </div>
+</div>
 
+<div class="window" id="window" style="{{fit}}">
   <form id="demo" autocomplete="off" aria-label="Réglages du dégradé">
     <div class="colors">
       <label for="from">De</label>
       <input type="color" name="from-picker" value="{{from}}" aria-label="Nuancier de la première couleur">
       <input type="text" name="from" id="from" value="{{from}}" spellcheck="false">
-      <button type="button" id="swap">Inverser</button>
+      <button type="button" class="tool" data-shuffle="from" title="Couleur au hasard" aria-label="Première couleur au hasard">{{icon shuffle}}</button>
+      <button type="button" class="tool" id="swap" title="Inverser les couleurs" aria-label="Inverser les couleurs">{{icon arrow-down-up}}</button>
       <label for="to">Vers</label>
       <input type="color" name="to-picker" value="{{to}}" aria-label="Nuancier de la deuxième couleur">
       <input type="text" name="to" id="to" value="{{to}}" spellcheck="false">
-      <button type="button" id="shuffle">Au hasard</button>
+      <button type="button" class="tool" data-shuffle="to" title="Couleur au hasard" aria-label="Deuxième couleur au hasard">{{icon shuffle}}</button>
     </div>
     <div class="count">
       <label for="steps">Étapes</label>
@@ -69,124 +65,119 @@
     <fieldset class="choice">
       <legend>Interpolation</legend>
       <label><input type="radio" name="mode" value="oklab"><span>OKLab</span></label>
-      <label><input type="radio" name="mode" value="oklch" checked><span>OKLCH</span></label>
+      <label><input type="radio" name="mode" value="oklch"><span>OKLCH</span></label>
       <label><input type="radio" name="mode" value="hsl"><span>HSL</span></label>
       <label><input type="radio" name="mode" value="rgb"><span>RVB</span></label>
     </fieldset>
     <fieldset class="choice curves">
       <legend>Progression</legend>
-      <label><input type="radio" name="easing" value="linear" checked aria-label="Linéaire"><span><svg viewBox="0 0 32 20"><path d="M2 18L30 2"/></svg></span></label>
-      <label><input type="radio" name="easing" value="ease-in" aria-label="Départ lent"><span><svg viewBox="0 0 32 20"><path d="M2 18C11.300 18 20.700 18 30 2"/></svg></span></label>
-      <label><input type="radio" name="easing" value="ease-out" aria-label="Arrivée lente"><span><svg viewBox="0 0 32 20"><path d="M2 18C11.300 2 20.700 2 30 2"/></svg></span></label>
-      <label><input type="radio" name="easing" value="ease-in-out" aria-label="Départ et arrivée lents"><span><svg viewBox="0 0 32 20"><path d="M2 18C6.700 18 11.300 18 16 10S25.300 2 30 2"/></svg></span></label>
+      <label><input type="radio" name="easing" value="linear" aria-label="Linéaire"><span><svg viewBox="0 0 32 20"><path d="M2 18L30 2"/></svg></span></label>
+      <label><input type="radio" name="easing" value="ease-in" aria-label="Départ lent"><span><svg viewBox="0 0 32 20"><path d="M2 18C11.3 18 20.7 18 30 2"/></svg></span></label>
+      <label><input type="radio" name="easing" value="ease-out" aria-label="Arrivée lente"><span><svg viewBox="0 0 32 20"><path d="M2 18C11.3 2 20.7 2 30 2"/></svg></span></label>
+      <label><input type="radio" name="easing" value="ease-in-out" aria-label="Départ et arrivée lents"><span><svg viewBox="0 0 32 20"><path d="M2 18C6.7 18 11.3 18 16 10S25.3 2 30 2"/></svg></span></label>
+    </fieldset>
+    <fieldset class="choice">
+      <legend>Format des codes</legend>
+      <label><input type="radio" name="format" value="hex"><span>HEX</span></label>
+      <label><input type="radio" name="format" value="rgb"><span>RGB</span></label>
+      <label><input type="radio" name="format" value="hsl"><span>HSL</span></label>
+      <label><input type="radio" name="format" value="oklch"><span>OKLCH</span></label>
     </fieldset>
   </form>
 
-  <ol id="ramp" class="opening" style="{{fit}}">
-  {{bands}}
+  <ol id="ramp" class="opening">
+    {{bands}}
   </ol>
 </div>
 
-<section class="band paths" style="--bg:var(--c1);--ink:var(--i1)" aria-labelledby="paths-title">
-  <div>
-    <h2 id="paths-title">Même départ, même arrivée, quatre chemins</h2>
-    <p>Les couleurs du milieu dépendent de la façon de les calculer. Choisissez un chemin : la page le suit.</p>
-  </div>
-  <div class="routes" role="radiogroup" aria-labelledby="paths-title">
-    <label><input type="radio" name="path" value="oklab" autocomplete="off"><span class="strip" data-strip="oklab">{{strip-oklab}}</span><b>OKLab</b><span>Des écarts réguliers à l’œil.</span></label>
-    <label><input type="radio" name="path" value="oklch" autocomplete="off" checked><span class="strip" data-strip="oklch">{{strip-oklch}}</span><b>OKLCH</b><span>La teinte tourne, les couleurs restent vives.</span></label>
-    <label><input type="radio" name="path" value="hsl" autocomplete="off"><span class="strip" data-strip="hsl">{{strip-hsl}}</span><b>HSL</b><span>La teinte tourne aussi, mais la clarté saute d’une étape à l’autre.</span></label>
-    <label><input type="radio" name="path" value="rgb" autocomplete="off"><span class="strip" data-strip="rgb">{{strip-rgb}}</span><b>RVB</b><span>Le calcul habituel des dégradés CSS. Le milieu devient souvent terne.</span></label>
+<section aria-labelledby="paths-title">
+  <h2 id="paths-title">Quatre façons de passer d’une couleur à l’autre</h2>
+  <p>Les couleurs du milieu dépendent du calcul. Voici votre dégradé avec chacun des quatre : choisissez, la démo suit.</p>
+  <div class="paths" role="radiogroup" aria-labelledby="paths-title">
+    <label><input type="radio" name="path" value="oklab" autocomplete="off"><b>OKLab{{icon check}}</b><span>Des écarts réguliers à l’œil.</span><span class="strip" data-strip="oklab">{{strip-oklab}}</span></label>
+    <label><input type="radio" name="path" value="oklch" autocomplete="off"><b>OKLCH{{icon check}}</b><span>La teinte tourne, les couleurs restent vives.</span><span class="strip" data-strip="oklch">{{strip-oklch}}</span></label>
+    <label><input type="radio" name="path" value="hsl" autocomplete="off"><b>HSL{{icon check}}</b><span>La teinte tourne aussi, mais la clarté saute.</span><span class="strip" data-strip="hsl">{{strip-hsl}}</span></label>
+    <label><input type="radio" name="path" value="rgb" autocomplete="off"><b>RVB{{icon check}}</b><span>Le calcul habituel du CSS, souvent terne au milieu.</span><span class="strip" data-strip="rgb">{{strip-rgb}}</span></label>
   </div>
 </section>
 
-<section class="band export" style="--bg:var(--c2);--ink:var(--i2)" aria-labelledby="export-title">
-  <div>
-    <h2 id="export-title">Le code suit</h2>
-    <p>Choisissez où il ira et comment écrire les couleurs. Il se met à jour avec votre dégradé.</p>
-    <fieldset class="choice wrap">
-      <legend>Pour</legend>
+<section aria-labelledby="export-title">
+  <h2 id="export-title">Le code suit</h2>
+  <p>Sept formats, toujours à jour avec votre dégradé.</p>
+  <div class="export">
+    <fieldset>
+      <legend class="hidden">Format d’export</legend>
       <label><input type="radio" name="export" value="CSS" autocomplete="off"><span>CSS</span></label>
       <label><input type="radio" name="export" value="Variables" autocomplete="off"><span>Variables</span></label>
-      <label><input type="radio" name="export" value="Tailwind 4" autocomplete="off" checked><span>Tailwind 4</span></label>
+      <label><input type="radio" name="export" value="Tailwind 4" autocomplete="off"><span>Tailwind 4</span></label>
       <label><input type="radio" name="export" value="Tailwind 3" autocomplete="off"><span>Tailwind 3</span></label>
       <label><input type="radio" name="export" value="SCSS" autocomplete="off"><span>SCSS</span></label>
       <label><input type="radio" name="export" value="JSON" autocomplete="off"><span>JSON</span></label>
       <label><input type="radio" name="export" value="SVG" autocomplete="off"><span>SVG</span></label>
     </fieldset>
-    <fieldset class="choice wrap">
-      <legend>Couleurs en</legend>
-      <label><input type="radio" name="format" value="hex" autocomplete="off" checked><span>HEX</span></label>
-      <label><input type="radio" name="format" value="rgb" autocomplete="off"><span>RGB</span></label>
-      <label><input type="radio" name="format" value="hsl" autocomplete="off"><span>HSL</span></label>
-      <label><input type="radio" name="format" value="oklch" autocomplete="off"><span>OKLCH</span></label>
-    </fieldset>
-    <button type="button" class="button full" id="copy-code"><span>Copier le code</span></button>
+    <button type="button" class="button" id="copy-code">{{icon copy}}<span>Copier</span></button>
+    <pre tabindex="0" aria-label="Code du dégradé"><code id="code">{{code}}</code></pre>
   </div>
-  <pre tabindex="0" aria-label="Code du dégradé"><code id="code">{{code}}</code></pre>
 </section>
 
-<section class="band app" style="--bg:var(--c3);--ink:var(--i3)" aria-labelledby="app-title">
+<section class="app" aria-labelledby="app-title">
   <h2 id="app-title">Ce que l’application ajoute</h2>
   <figure>
-    <img src="images/application.png" width="1920" height="1360" loading="lazy" alt="ColorSteps sur un ordinateur : les réglages à gauche, neuf bandes à droite, du jaune au bleu en passant par un corail verrouillé.">
-    <figcaption>Le jaune et le bleu du départ, avec la cinquième étape verrouillée sur un corail : le dégradé passe par elle.</figcaption>
+    <img src="images/application.png" width="1920" height="1360" loading="lazy" alt="ColorSteps sur un ordinateur : les réglages à gauche, neuf bandes à droite, avec la cinquième verrouillée.">
+    <figcaption>{{icon lock}}La cinquième étape est verrouillée sur un crème : le dégradé passe par elle.</figcaption>
   </figure>
   <dl>
-    <div><dt>Une pipette pour tout l’écran</dt><dd>Prélevez une couleur dans une image, un site ou un autre logiciel.</dd></div>
-    <div><dt>Des harmonies</dt><dd>La couleur complémentaire, les voisines, les triades ou un monochrome, à appliquer d’un clic.</dd></div>
-    <div><dt>L’image en PNG</dt><dd>Les bandes en 1200 × 630, pour une maquette ou un partage.</dd></div>
-    <div><dt>Annuler et retrouver</dt><dd>Chaque geste s’annule, et votre dernier dégradé vous attend à l’ouverture.</dd></div>
-    <div><dt>Tout au clavier</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> pour changer de bande, <kbd>C</kbd> pour copier, <kbd>L</kbd> pour verrouiller, <kbd>X</kbd> pour inverser.</dd></div>
-    <div><dt>Ni compte ni réseau</dt><dd>L’application fonctionne hors ligne et n’envoie rien.</dd></div>
+    <div>{{icon pipette}}<dt>Une pipette pour tout l’écran</dt><dd>Prélevez une couleur dans une image, un site ou un autre logiciel.</dd></div>
+    <div>{{icon palette}}<dt>Des harmonies</dt><dd>La complémentaire, les voisines, les triades ou un monochrome, à appliquer d’un clic.</dd></div>
+    <div>{{icon image-down}}<dt>L’image en PNG</dt><dd>Les bandes en 1200 × 630, pour une maquette ou un partage.</dd></div>
+    <div>{{icon undo-2}}<dt>Annuler et retrouver</dt><dd>Chaque geste s’annule, et votre dernier dégradé vous attend à l’ouverture.</dd></div>
+    <div>{{icon keyboard}}<dt>Tout au clavier</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> pour changer de bande, <kbd>C</kbd> pour copier, <kbd>L</kbd> pour verrouiller, <kbd>X</kbd> pour inverser.</dd></div>
+    <div>{{icon wifi-off}}<dt>Ni compte ni réseau</dt><dd>L’application fonctionne hors ligne et n’envoie rien.</dd></div>
   </dl>
 </section>
 
-<section class="band" id="telecharger" style="--bg:var(--c4);--ink:var(--i4)" aria-labelledby="get-title">
+<section id="telecharger" aria-labelledby="get-title">
   <h2 id="get-title">Télécharger ColorSteps {{version}}</h2>
   <div class="systems">
     <article id="windows">
-      <h3>Windows</h3>
+      <h3>{{icon windows}}Windows</h3>
       <ul>
 {{windows}}
       </ul>
-      <h4>Au premier lancement</h4>
+      <h4>{{icon shield-alert}}Au premier lancement</h4>
       <p>Windows affiche un avertissement, car l’application n’est pas signée. Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».</p>
     </article>
     <article id="mac">
-      <h3>macOS</h3>
+      <h3>{{icon apple}}macOS</h3>
       <ul>
 {{mac}}
       </ul>
-      <h4>Au premier lancement</h4>
+      <h4>{{icon shield-alert}}Au premier lancement</h4>
       <p>macOS bloque l’application, car elle n’est pas signée. Ouvrez Réglages Système, « Confidentialité et sécurité », puis « Ouvrir quand même ». Si elle est dite endommagée, lancez <code>xattr -cr /Applications/ColorSteps.app</code> dans le Terminal.</p>
     </article>
     <article id="linux">
-      <h3>Linux</h3>
+      <h3>{{icon linux}}Linux</h3>
       <ul>
 {{linux}}
       </ul>
-      <h4>À l’installation</h4>
+      <h4>{{icon terminal}}À l’installation</h4>
       <p>Le .deb s’installe avec <code>sudo apt install ./colorsteps_*.deb</code>. L’AppImage se lance après <code>chmod +x</code>. Les deux demandent un processeur 64 bits Intel ou AMD.</p>
     </article>
   </div>
 </section>
 
-<section class="band support" style="--bg:var(--c5);--ink:var(--i5)" aria-labelledby="support-title">
+<section class="support" aria-labelledby="support-title">
   <h2 id="support-title">Gratuit, libre et sans publicité</h2>
-  <div>
-    <p>Le code est public, sous licence MIT : vous pouvez le lire, le modifier et le redistribuer. Si ColorSteps vous rend service, un don aide à continuer.</p>
-    <ul class="links">
-      <li><a class="button full" href="https://github.com/sponsors/HabibSay">Faire un don sur GitHub Sponsors</a></li>
-      <li><a class="button" href="https://github.com/HabibSay/ColorSteps">Voir le code sur GitHub</a></li>
-      <li><a class="button" href="https://github.com/HabibSay/ColorSteps/issues">Signaler un problème</a></li>
-    </ul>
-  </div>
+  <p>Le code est public, sous licence MIT : vous pouvez le lire, le modifier et le redistribuer. Si ColorSteps vous rend service, un don aide à continuer.</p>
+  <ul class="links">
+    <li><a class="button primary" href="https://github.com/sponsors/HabibSay">{{icon heart}}<span>Faire un don sur GitHub Sponsors</span></a></li>
+    <li><a class="button" href="https://github.com/HabibSay/ColorSteps">{{icon github}}<span>Voir le code</span></a></li>
+    <li><a class="button" href="https://github.com/HabibSay/ColorSteps/issues">{{icon bug}}<span>Signaler un problème</span></a></li>
+  </ul>
 </section>
 </main>
 
-<footer class="band" style="--bg:var(--c6);--ink:var(--i6)">
-  <a class="name" href="./"><svg aria-hidden="true"><use href="#mark"/></svg>ColorSteps</a>
+<footer>
   <p>La démo utilise le moteur de l’application, compilé pour le navigateur. Ce site n’a ni cookie ni mesure d’audience.</p>
   <nav aria-label="Liens du projet">
     <a href="https://github.com/HabibSay/ColorSteps/blob/main/CHANGELOG.md">Nouveautés</a>

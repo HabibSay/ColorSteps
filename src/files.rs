@@ -32,6 +32,17 @@ impl File {
         }
     }
 
+    /// Nom proposé à l'enregistrement. Illustrator donne celui du fichier au
+    /// nuancier : il s'appelle donc comme son groupe.
+    pub fn file_name(self, sheet: &Sheet) -> String {
+        let refused = |letter: char| letter.is_control() || r#"\/:*?"<>|"#.contains(letter);
+        let name = match self {
+            File::Adobe => library(sheet).replace(refused, "-"),
+            _ => sheet.slug().unwrap_or_else(|| "colorsteps".to_owned()),
+        };
+        format!("{name}.{}", self.extension())
+    }
+
     pub fn write(self, sheet: &Sheet) -> anyhow::Result<Vec<u8>> {
         match self {
             File::Image => Ok(export::png(&sheet.paints())?),
@@ -42,11 +53,19 @@ impl File {
     }
 }
 
-/// Titre donné au groupe ou à la page.
+/// Titre donné à la page.
 fn title(sheet: &Sheet) -> &str {
     match sheet.name.as_str() {
         "" => "ColorSteps",
         name => name,
+    }
+}
+
+/// Nom du nuancier dans un logiciel Adobe, où il s'ajoute à tous les autres.
+fn library(sheet: &Sheet) -> String {
+    match sheet.name.as_str() {
+        "" => "ColorSteps".to_owned(),
+        name => format!("ColorSteps - {name}"),
     }
 }
 
@@ -82,7 +101,7 @@ fn adobe(sheet: &Sheet) -> Vec<u8> {
         bytes.extend((content.len() as u32).to_be_bytes());
         bytes.extend(content);
     };
-    block(GROUP, &name(title(sheet)));
+    block(GROUP, &name(&library(sheet)));
     let prefix = sheet.slug().map_or(String::new(), |slug| slug + "-");
     for (key, color) in &sheet.colors {
         let mut content = name(&format!("{prefix}{key} {}", color.hex()));
@@ -453,7 +472,7 @@ mod tests {
             let text: Vec<u8> = text.encode_utf16().flat_map(u16::to_be_bytes).collect();
             adobe.windows(text.len()).any(|part| part == text)
         };
-        assert!(holds("Bleu {océan}.\0") && holds("\u{15}bleu-ocean-1 #000000\0"));
+        assert!(holds("ColorSteps - Bleu {océan}.\0") && holds("\u{15}bleu-ocean-1 #000000\0"));
 
         let figma = File::Figma.write(&sheet(&COLORS, name)).unwrap();
         let figma: Value = serde_json::from_slice(&figma).unwrap();
@@ -465,6 +484,23 @@ mod tests {
         assert_eq!(swatches[2]["name"], "bleu-ocean/3");
         let page = document["pages"][0]["_ref"].as_str().unwrap();
         assert_eq!(read(&format!("{page}.json"))["name"], name);
+    }
+
+    #[test]
+    fn suggested_names_are_accepted_everywhere() {
+        for (name, adobe, figma) in [
+            ("", "ColorSteps.ase", "colorsteps.json"),
+            ("Océan", "ColorSteps - Océan.ase", "ocean.json"),
+            (
+                r#"a/b\c: "d"?"#,
+                "ColorSteps - a-b-c- -d--.ase",
+                "a-b-c-d.json",
+            ),
+        ] {
+            let sheet = sheet(&COLORS, name);
+            assert_eq!(File::Adobe.file_name(&sheet), adobe);
+            assert_eq!(File::Figma.file_name(&sheet), figma);
+        }
     }
 
     #[test]

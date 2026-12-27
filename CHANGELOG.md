@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Adobe swatches carry the name of the gradient or the palette: “Ocean” gives the
+  group “ColorSteps - Ocean”, in a file of the same name.
+
 ## [1.3.0] - not published yet
 
 ### Added

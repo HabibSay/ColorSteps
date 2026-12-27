@@ -83,10 +83,7 @@ impl ExportView {
         let folder = folder
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."));
-        let name = self.sheet.slug();
-        let name = name.as_deref().unwrap_or("colorsteps");
-        let suggested = format!("{name}.{}", file.extension());
-        let path = cx.prompt_for_new_path(&folder, Some(&suggested));
+        let path = cx.prompt_for_new_path(&folder, Some(&file.file_name(&self.sheet)));
         let sheet = self.sheet.clone();
         cx.spawn_in(window, async move |this, cx| {
             let saved = async {

@@ -6,6 +6,11 @@ name: Release
 # Plusieurs brouillons peuvent attendre, un par version.
 on:
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: 'Pre-release: on GitHub for testing, not offered to installed copies'
+        type: boolean
+        default: true
 
 jobs:
   # Avant les vingt minutes de construction.
@@ -67,6 +72,7 @@ jobs:
           fi
           awk -v title="## [$version]" 'index($0, title) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
           test -s notes.md
-          gh release create "v$version" dist/* --draft --target "$GITHUB_SHA" --title "ColorSteps $version" --notes-file notes.md
+          gh release create "v$version" dist/* --draft --prerelease="$PRERELEASE" --target "$GITHUB_SHA" --title "ColorSteps $version" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}

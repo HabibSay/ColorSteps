@@ -188,7 +188,8 @@ This part is for the maintainer.
 1. Change `version` in `Cargo.toml`, complete the [changelog](CHANGELOG.md) and
    merge into `main`.
 2. On GitHub, in the Actions tab, run “Release”: it prepares a draft with all the
-   packages and the changelog entry.
+   packages and the changelog entry. The box in the form decides if it is a
+   pre-release.
 3. Review the draft and publish it, which creates the tag. Installed copies then
    offer the update: they find their file by the end of its name
    (`_x64-setup.exe`, `_aarch64.dmg`…), so keep those.

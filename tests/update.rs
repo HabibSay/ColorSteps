@@ -172,7 +172,7 @@ fn a_tampered_file_is_never_installed(cx: &mut TestAppContext) {
         bench.click_update(cx);
         assert_eq!(
             cx.opened_url().as_deref(),
-            Some("https://habibsay.github.io/ColorSteps/#download")
+            Some("https://colorsteps.pages.dev/#download")
         );
         assert_eq!(bench.copy(), "ancien");
     }

@@ -526,10 +526,11 @@ impl Workspace {
         let view = ExportView::open(sheet, self.format, window, cx);
         cx.subscribe(&view, |this, _, event, cx| {
             let text = match event {
-                ExportEvent::Copied => texts(cx).export_copied,
-                ExportEvent::Saved => texts(cx).file_saved,
+                ExportEvent::Copied => texts(cx).export_copied.into(),
+                ExportEvent::Saved => texts(cx).file_saved.into(),
+                ExportEvent::Opened(app) => (texts(cx).opened)(*app).into(),
             };
-            this.say(text.into(), None, cx);
+            this.say(text, None, cx);
         })
         .detach();
     }

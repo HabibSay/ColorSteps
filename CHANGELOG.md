@@ -6,7 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.3.0] - not published yet
+## [1.4.0] - not published yet
+
+### Added
+- “Open in” sends the colors straight to Illustrator or Photoshop, on Windows and
+  macOS: the app opens with the swatches in place, and there is nothing to import. In
+  Illustrator, sending a named gradient again updates its colors in the document.
+
+### Changed
+- Adobe swatches carry the name of the gradient or the palette: “Ocean” gives the
+  group “ColorSteps - Ocean”, in a file of the same name.
+
+## [1.3.0] - 2026-12-26 (pre-release)
 
 ### Added
 - “My colors” (`Ctrl+O`): save a gradient under a name (`Ctrl+S`), reopen it
@@ -26,7 +37,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   centered at the bottom, with the copied color and a check mark. It also appears
   over the export window.
 
-## [1.2.0] - not published yet
+## [1.2.0] - 2026-12-26
 
 ### Added
 - Files for design apps, under “Save as” in the export window: Adobe swatches

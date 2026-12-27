@@ -197,7 +197,8 @@ Cette partie est pour la personne qui s'occupe du projet.
 1. Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md) et
    fusionner dans `main`.
 2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
-   avec tous les paquets et la page du journal.
+   avec tous les paquets et la page du journal. La case du formulaire décide si
+   c'est une pré-version.
 3. Relire le brouillon et le publier, ce qui crée l'étiquette. Les copies
    installées proposent alors la mise à jour : elles cherchent leur fichier à la
    fin de son nom (`_x64-setup.exe`, `_aarch64.dmg`…), à ne pas changer.

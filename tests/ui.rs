@@ -1,6 +1,7 @@
 //! L'interface, pilotée comme par un utilisateur : clics et clavier.
 
 use colorsteps::{
+    adobe::{App as DesignApp, Refusal},
     color::{Format, Rgb},
     export::Sheet,
     files::File,
@@ -8,13 +9,16 @@ use colorsteps::{
     palette::{Palette, StepKind},
     session::Session,
     swatches::Swatches,
-    ui::{self, Language, Workspace},
+    ui::{self, DesignApps, Language, Workspace},
 };
 use gpui_kit::{
     AnyWindowHandle, App, AppContext, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point,
     TestAppContext, Window, component::Root, point, px, size, test::TestWindowExt,
 };
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
 
 struct Bench {
     window: AnyWindowHandle,
@@ -490,6 +494,94 @@ fn the_save_menu_writes_every_kind_of_file(cx: &mut TestAppContext) {
         assert!(!bench.shows("export-text", cx), "{file:?}");
         assert_eq!(bench.label("toast", cx).unwrap(), "Fichier enregistré");
     }
+}
+
+/// Remplace les logiciels Adobe de l'ordinateur. Rend ce qu'ils ont reçu.
+fn install(
+    apps: &[DesignApp],
+    answer: fn() -> Result<(), Refusal>,
+    cx: &mut TestAppContext,
+) -> Arc<Mutex<Vec<(DesignApp, String, usize)>>> {
+    let received = Arc::new(Mutex::new(Vec::new()));
+    let log = received.clone();
+    let apps = DesignApps {
+        installed: apps.to_vec(),
+        open: Arc::new(move |app, sheet: &Sheet| {
+            let entry = (app, sheet.name.clone(), sheet.colors.len());
+            log.lock().unwrap().push(entry);
+            answer()
+        }),
+    };
+    cx.update(|cx| cx.set_global(apps));
+    received
+}
+
+#[gpui_kit::test]
+fn one_click_sends_the_colors_to_the_only_adobe_app(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    let received = install(&[DesignApp::Illustrator], || Ok(()), cx);
+    bench.save_as("Océan", cx);
+    bench.click("export", cx);
+    bench.click("export-open", cx);
+    assert_eq!(
+        *received.lock().unwrap(),
+        [(DesignApp::Illustrator, "Océan".to_owned(), 10)]
+    );
+    assert!(!bench.shows("export-text", cx));
+    assert_eq!(
+        bench.label("toast", cx).unwrap(),
+        "Couleurs ajoutées dans Illustrator"
+    );
+}
+
+#[gpui_kit::test]
+fn a_menu_chooses_between_two_adobe_apps(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    let received = install(&DesignApp::ALL, || Ok(()), cx);
+    for (place, app) in DesignApp::ALL.into_iter().enumerate() {
+        bench.click("export", cx);
+        bench.click("export-open", cx);
+        for _ in 0..=place {
+            bench.press("down", cx);
+        }
+        bench.press("enter", cx);
+        assert_eq!(received.lock().unwrap()[place].0, app);
+        assert!(!bench.shows("export-text", cx), "{app:?}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_failed_sending_says_why_and_can_be_tried_again(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    let photoshop = [DesignApp::Photoshop];
+    install(
+        &photoshop,
+        || Err(anyhow::anyhow!("document verrouillé").into()),
+        cx,
+    );
+    bench.click("export", cx);
+    bench.click("export-open", cx);
+    assert_eq!(
+        bench.label("export-error", cx).unwrap(),
+        "Photoshop n'a pas reçu les couleurs : document verrouillé"
+    );
+    install(&photoshop, || Err(Refusal::Forbidden), cx);
+    bench.click("export-open", cx);
+    let error = bench.label("export-error", cx).unwrap();
+    assert!(error.contains("Automatisation"), "{error}");
+    let received = install(&photoshop, || Ok(()), cx);
+    bench.click("export-open", cx);
+    assert_eq!(received.lock().unwrap().len(), 1);
+    assert!(!bench.shows("export-text", cx));
+}
+
+#[gpui_kit::test]
+fn without_adobe_nothing_is_offered(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    install(&[], || Ok(()), cx);
+    bench.click("export", cx);
+    assert!(bench.shows("export-save", cx));
+    assert!(!bench.shows("export-open", cx));
 }
 
 #[gpui_kit::test]

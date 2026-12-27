@@ -135,6 +135,12 @@ color without a name keeps its number.
 
 ![The export window and its formats](docs/captures/en/export.png)
 
+If Illustrator or Photoshop is on your computer, “Open in” sends it the colors: the
+app opens with the swatches in place, and there is nothing to import. In Illustrator
+they join the open document as global colors. Send a named gradient again after
+changing it, and its colors are updated along with the artwork that uses them. macOS
+asks for your permission the first time.
+
 “Save as” writes a file for your design app, with no plugin to install:
 
 | File | How to use it |

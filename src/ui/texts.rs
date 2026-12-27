@@ -3,6 +3,7 @@
 //! Une structure plutôt que des clés : un texte oublié ne compile pas.
 
 use crate::{
+    adobe,
     color::{Easing, Harmony, Mode},
     files::File,
 };
@@ -138,6 +139,12 @@ pub struct Texts {
     pub file_saved: &'static str,
     pub file_not_saved: fn(&str) -> String,
     pub no_save_dialog: &'static str,
+    pub open_in: &'static str,
+    pub open_in_app: fn(adobe::App) -> String,
+    pub opening: fn(adobe::App) -> String,
+    pub opened: fn(adobe::App) -> String,
+    pub not_opened: fn(adobe::App, &str) -> String,
+    pub opening_forbidden: fn(adobe::App) -> String,
     pub copy: &'static str,
     pub export_copied: &'static str,
 
@@ -287,6 +294,17 @@ static ENGLISH: Texts = Texts {
     file_saved: "File saved",
     file_not_saved: |reason| format!("File not saved: {reason}."),
     no_save_dialog: "the system couldn't open the save window",
+    open_in: "Open in",
+    open_in_app: |app| format!("Open in {}", app.name()),
+    opening: |app| format!("Sending to {}…", app.name()),
+    opened: |app| format!("Colors added in {}", app.name()),
+    not_opened: |app, reason| format!("{} didn't get the colors: {reason}", app.name()),
+    opening_forbidden: |app| {
+        format!(
+            "macOS stops ColorSteps from opening {}. Allow it in System Settings, under Privacy & Security, Automation.",
+            app.name()
+        )
+    },
     copy: "Copy",
     export_copied: "Code copied",
 
@@ -302,7 +320,7 @@ static ENGLISH: Texts = Texts {
     installing: "Installing…",
     update_failed: "The update didn't go through. You can download it from the website.",
     download_version: |version| format!("Download {version}"),
-    download_url: "https://habibsay.github.io/ColorSteps/#download",
+    download_url: "https://colorsteps.pages.dev/#download",
 
     shortcuts: "Keyboard shortcuts",
     change_band: "Change band",
@@ -405,6 +423,17 @@ static FRENCH: Texts = Texts {
     file_saved: "Fichier enregistré",
     file_not_saved: |reason| format!("Fichier non enregistré : {reason}."),
     no_save_dialog: "le système n'a pas pu ouvrir la fenêtre d'enregistrement",
+    open_in: "Ouvrir dans",
+    open_in_app: |app| format!("Ouvrir dans {}", app.name()),
+    opening: |app| format!("Envoi à {}…", app.name()),
+    opened: |app| format!("Couleurs ajoutées dans {}", app.name()),
+    not_opened: |app, reason| format!("{} n'a pas reçu les couleurs : {reason}", app.name()),
+    opening_forbidden: |app| {
+        format!(
+            "macOS empêche ColorSteps d'ouvrir {}. Autorisez-le dans Réglages Système, Confidentialité et sécurité, Automatisation.",
+            app.name()
+        )
+    },
     copy: "Copier",
     export_copied: "Code copié",
 
@@ -420,7 +449,7 @@ static FRENCH: Texts = Texts {
     installing: "Installation…",
     update_failed: "La mise à jour n'a pas abouti. Vous pouvez la télécharger sur le site.",
     download_version: |version| format!("Télécharger la {version}"),
-    download_url: "https://habibsay.github.io/ColorSteps/fr/#download",
+    download_url: "https://colorsteps.pages.dev/fr/#download",
 
     shortcuts: "Raccourcis clavier",
     change_band: "Changer de bande",

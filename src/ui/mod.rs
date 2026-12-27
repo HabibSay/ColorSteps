@@ -21,6 +21,7 @@ mod toast;
 mod update_button;
 mod workspace;
 
+pub use export_dialog::DesignApps;
 pub use texts::{Language, texts};
 pub use workspace::Workspace;
 
@@ -41,6 +42,7 @@ const OUTSIDE_INPUT: &str = "ColorSteps && !Input";
 /// À appeler après `gpui_kit::init`, avant d'ouvrir la fenêtre.
 pub fn init(language: Language, cx: &mut App) {
     cx.set_global(language);
+    cx.set_global(DesignApps::of_this_computer());
     // Les composants de la bibliothèque ont leurs propres textes.
     gpui_kit::component::set_locale(language.code());
     theme::apply(cx);

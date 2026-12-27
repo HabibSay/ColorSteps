@@ -302,7 +302,7 @@ static ENGLISH: Texts = Texts {
     installing: "Installing…",
     update_failed: "The update didn't go through. You can download it from the website.",
     download_version: |version| format!("Download {version}"),
-    download_url: "https://habibsay.github.io/ColorSteps/#download",
+    download_url: "https://colorsteps.pages.dev/#download",
 
     shortcuts: "Keyboard shortcuts",
     change_band: "Change band",
@@ -420,7 +420,7 @@ static FRENCH: Texts = Texts {
     installing: "Installation…",
     update_failed: "La mise à jour n'a pas abouti. Vous pouvez la télécharger sur le site.",
     download_version: |version| format!("Télécharger la {version}"),
-    download_url: "https://habibsay.github.io/ColorSteps/fr/#download",
+    download_url: "https://colorsteps.pages.dev/fr/#download",
 
     shortcuts: "Raccourcis clavier",
     change_band: "Changer de bande",

@@ -155,7 +155,7 @@ builds all the packages: by hand, or when a change touches how they are made.
 
 ## Website
 
-The [website](https://habibsay.github.io/ColorSteps/) demo runs the app's own
+The [website](https://colorsteps.pages.dev/) demo runs the app's own
 engine, compiled to WebAssembly: `site/engine` uses the files in `src/` without
 copying them. The page is in English and, under `/fr/`, in French: its texts are
 in `site/texts.mjs`. With [Node.js](https://nodejs.org), to test it and write it to
@@ -173,8 +173,11 @@ The demo gives a taste of the app, not all of it: five steps at most, and a few
 settings and exports. A new feature of the app doesn't go there; it can be presented
 under “What the app adds”.
 
-On GitHub, “Site” checks each change and puts the site online once it is merged into
-`main`. What comes with a version not out yet carries `data-since="1.3.0"` in
+On GitHub, “Site” checks each change and puts the site online, on Cloudflare Pages,
+once it is merged into `main`. The former address, habibsay.github.io/ColorSteps, must
+keep sending to the new one (`site/moved.html`): installed copies link to it.
+
+What comes with a version not out yet carries `data-since="1.3.0"` in
 `site/index.html`: that line stays hidden until this version is the latest one, not a
 draft or a pre-release. The capture of the app also comes from the latest version.
 

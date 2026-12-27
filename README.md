@@ -12,7 +12,7 @@
 <p align="center">English · <a href="README.fr.md">Français</a></p>
 
 <p align="center">
-  <a href="https://habibsay.github.io/ColorSteps/">Try it online</a> ·
+  <a href="https://colorsteps.pages.dev/">Try it online</a> ·
   <a href="#install">Install</a> ·
   <a href="#use">Use</a> ·
   <a href="#contribute">Contribute</a> ·

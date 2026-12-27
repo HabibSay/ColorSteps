@@ -1,5 +1,6 @@
-// Écrit le site dans site/dist, en anglais et en français. La dernière version publiée arrive par l'entrée
-// standard, pour que les liens de téléchargement soient toujours les bons :
+// Écrit le site dans site/dist, en anglais et en français, et dans site/moved ce qui y renvoie depuis son
+// ancienne adresse. La dernière version publiée arrive par l'entrée standard, pour que les liens de
+// téléchargement soient toujours les bons :
 //
 //   gh api repos/HabibSay/ColorSteps/releases/latest | node site/build.mjs
 
@@ -22,7 +23,10 @@ await load(readFileSync(wasm));
 const release = JSON.parse(readFileSync(0, "utf8"));
 const reply = ask(start);
 
-const home = "https://habibsay.github.io/ColorSteps/";
+const home = "https://colorsteps.pages.dev/";
+
+/** Le nom du site dans les résultats de recherche. */
+const named = { "@context": "https://schema.org", "@type": "WebSite", name: "ColorSteps", url: home };
 
 /** L'application, décrite pour les moteurs de recherche. Une note n'y a sa place que si elle est vraie. */
 const about = ({ path, live, page }, version) => ({
@@ -56,15 +60,16 @@ ${pages.join("\n")}
 `;
 };
 
-/** La page dans une langue. `root` mène de son adresse à la racine du site. */
-function render({ live, page: texts, ...language }) {
+/** Une page dans une langue. `root` mène de son adresse à la racine du site. */
+function render(file, { live, page: texts, ...language }, root = language.path && "../") {
   const version = release.tag_name.replace(/^v/, "");
   const parts = {
     ...language,
     otherLocale: { en, fr }[language.other].locale,
-    about: JSON.stringify(about({ ...language, live, page: texts }, version)),
+    about: JSON.stringify([named, about({ ...language, live, page: texts }, version)]),
     lang: live.lang,
-    root: language.path && "../",
+    home,
+    root,
     icons: read("icons.svg"),
     from: reply.palette.from,
     to: reply.palette.to,
@@ -80,11 +85,11 @@ function render({ live, page: texts, ...language }) {
     parts[system] = downloads(release, system, { page: texts, live });
   }
   const pick = (from, name) => {
-    if (!(name in from)) throw new Error(`index.html demande « ${name} », inconnu`);
+    if (!(name in from)) throw new Error(`${file} demande « ${name} », inconnu`);
     return from[name];
   };
 
-  let page = announced(read("index.html"), parts.version)
+  let page = announced(read(file), parts.version)
     .replace(/\{\{icon ([\w-]+)\}\}/g, (_, name) => icon(name))
     .replace(/\{\{t ([\w-]+)\}\}/g, (_, name) => pick(texts, name))
     .replace(/\{\{([\w-]+)\}\}/g, (_, name) => pick(parts, name))
@@ -106,15 +111,20 @@ function render({ live, page: texts, ...language }) {
   return page;
 }
 
-rmSync(site("dist"), { recursive: true, force: true });
+for (const folder of ["dist", "moved"]) rmSync(site(folder), { recursive: true, force: true });
 for (const language of [en, fr]) {
-  mkdirSync(site(`dist/${language.path}`), { recursive: true });
-  writeFileSync(site(`dist/${language.path}index.html`), render(language));
+  for (const folder of ["dist", "moved"]) mkdirSync(site(`${folder}/${language.path}`), { recursive: true });
+  writeFileSync(site(`dist/${language.path}index.html`), render("index.html", language));
+  // Cette page répond à n'importe quelle adresse : ses liens partent de la racine.
+  writeFileSync(site(`dist/${language.path}404.html`), render("404.html", language, "/"));
+  writeFileSync(site(`moved/${language.path}index.html`), render("moved.html", language));
 }
 writeFileSync(site("dist/sitemap.xml"), sitemap([en, fr]));
+writeFileSync(site("dist/robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${home}sitemap.xml\n`);
 for (const file of ["style.css", "main.js", "engine.js", "views.js", "fonts", "images"]) {
   cpSync(site(file), site(`dist/${file}`), { recursive: true });
 }
 cpSync(wasm, site("dist/engine.wasm"));
 cpSync(site("../assets/icon.svg"), site("dist/icon.svg"));
+cpSync(site("../assets/icon.ico"), site("dist/favicon.ico"));
 cpSync(site("../assets/icons/128x128@2x.png"), site("dist/icon.png"));

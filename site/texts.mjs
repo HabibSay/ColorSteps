@@ -100,6 +100,8 @@ export const en = {
     project: "Project links",
     changelog: "What’s new",
     license: "MIT license",
+    missing: "This page doesn’t exist.",
+    "missing-back": "Go to the home page",
   },
 };
 
@@ -203,5 +205,7 @@ export const fr = {
     project: "Liens du projet",
     changelog: "Nouveautés",
     license: "Licence MIT",
+    missing: "Cette page n’existe pas.",
+    "missing-back": "Aller à l’accueil",
   },
 };

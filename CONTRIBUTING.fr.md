@@ -162,7 +162,7 @@ touche à leur fabrication.
 
 ## Site
 
-La démo du [site](https://habibsay.github.io/ColorSteps/) utilise le moteur de
+La démo du [site](https://colorsteps.pages.dev/) utilise le moteur de
 l'application, compilé en WebAssembly : `site/engine` reprend les fichiers de
 `src/` sans les copier. La page est en anglais et, sous `/fr/`, en français : les
 textes sont dans `site/texts.mjs`. Avec [Node.js](https://nodejs.org), pour le
@@ -180,8 +180,12 @@ La démo donne un aperçu de l'application, pas l'application entière : cinq é
 plus, et quelques réglages et exports. Une nouvelle fonction de l'application n'y va
 pas ; elle peut être présentée sous « Ce que l'application ajoute ».
 
-Sur GitHub, « Site » vérifie chaque changement et met le site en ligne une fois
-fusionné dans `main`. Ce qui arrive avec une version pas encore sortie porte
+Sur GitHub, « Site » vérifie chaque changement et met le site en ligne, chez
+Cloudflare Pages, une fois fusionné dans `main`. L'ancienne adresse,
+habibsay.github.io/ColorSteps, doit toujours renvoyer vers la nouvelle
+(`site/moved.html`) : les applications installées y mènent.
+
+Ce qui arrive avec une version pas encore sortie porte
 `data-since="1.3.0"` dans `site/index.html` : cette ligne reste cachée tant que cette
 version n'est pas la dernière, ni en brouillon ni en pré-version. La capture de
 l'application vient aussi de la dernière version.

@@ -11,3 +11,4 @@ Thumbs.db
 .superpowers/
 /site/engine/target/
 /site/dist/
+/site/moved/

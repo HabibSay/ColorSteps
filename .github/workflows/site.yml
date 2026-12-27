@@ -1,6 +1,7 @@
 name: Site
 
-# Le site en ligne est celui de main. Ce qui arrive avec une version porte
+# Le site en ligne, https://colorsteps.pages.dev, est celui de main. Une branche
+# de travail a son aperçu, que les moteurs de recherche ignorent. Ce qui arrive avec une version porte
 # `data-since` et reste caché tant qu'elle n'est pas la dernière publiée : ni un
 # brouillon ni une pré-version ne sont annoncés.
 on:
@@ -11,7 +12,7 @@ on:
       - 'src/color/**'
       - 'src/export.rs'
       - 'src/palette.rs'
-      - 'assets/icon.svg'
+      - 'assets/icon.*'
       - '.github/workflows/site.yml'
   pull_request:
     branches: [main]
@@ -20,7 +21,7 @@ on:
       - 'src/color/**'
       - 'src/export.rs'
       - 'src/palette.rs'
-      - 'assets/icon.svg'
+      - 'assets/icon.*'
       - '.github/workflows/site.yml'
   # Une version publiée, ou une pré-version qui cesse de l'être.
   release:
@@ -83,14 +84,66 @@ jobs:
           node --test site/site.test.mjs
           node site/build.mjs < "$RUNNER_TEMP/release.json"
 
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: site
+          path: site/dist
+
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
-          path: site/dist
+          path: site/moved
 
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request'
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+
+      # Le premier envoi crée le projet. Si le nom est pris, Cloudflare en donne
+      # un autre, qui n'est pas celui écrit dans les pages : mieux vaut s'arrêter.
+      - name: Project
+        run: |
+          projects="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          call() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          project=$(call "$projects/colorsteps")
+          if jq -e '.success | not' <<< "$project" > /dev/null; then
+            project=$(call "$projects" --data '{"name": "colorsteps", "production_branch": "main"}')
+          fi
+          jq -r '.errors[]? | "::error::Cloudflare: \(.message) (\(.code))"' <<< "$project"
+          test "$(jq -r .result.subdomain <<< "$project")" = colorsteps.pages.dev
+
+      - name: Send
+        shell: bash
+        run: |
+          npx --yes wrangler@4 pages deploy site --project-name=colorsteps \
+            --branch="$GITHUB_REF_NAME" --commit-hash="$GITHUB_SHA" | tee sent.txt
+          grep -o 'https://[a-z0-9.-]*\.pages\.dev' sent.txt | sort -u >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Une nouvelle adresse met parfois quelques minutes à répondre.
+      - name: Online
+        if: github.ref == 'refs/heads/main'
+        run: |
+          for _ in $(seq 40); do
+            if curl -sf https://colorsteps.pages.dev/ | grep -q 'canonical" href="https://colorsteps.pages.dev/"'; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::https://colorsteps.pages.dev does not answer"
+          exit 1
+
+  # L'ancienne adresse, encore connue des applications installées, renvoie vers la nouvelle.
+  moved:
+    if: github.ref == 'refs/heads/main'
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       pages: write

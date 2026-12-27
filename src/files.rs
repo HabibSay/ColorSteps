@@ -62,11 +62,19 @@ fn title(sheet: &Sheet) -> &str {
 }
 
 /// Nom du nuancier dans un logiciel Adobe, où il s'ajoute à tous les autres.
-fn library(sheet: &Sheet) -> String {
+pub(crate) fn library(sheet: &Sheet) -> String {
     match sheet.name.as_str() {
         "" => "ColorSteps".to_owned(),
         name => format!("ColorSteps - {name}"),
     }
+}
+
+/// Nom de chaque couleur dans ce nuancier.
+fn names(sheet: &Sheet) -> impl Iterator<Item = (String, Rgb)> {
+    let prefix = sheet.slug().map_or(String::new(), |slug| slug + "-");
+    let named =
+        move |(key, color): &(String, Rgb)| (format!("{prefix}{key} {}", color.hex()), *color);
+    sheet.colors.iter().map(named)
 }
 
 /// Part de chaque canal, de 0 à 1.
@@ -102,11 +110,10 @@ fn adobe(sheet: &Sheet) -> Vec<u8> {
         bytes.extend(content);
     };
     block(GROUP, &name(&library(sheet)));
-    let prefix = sheet.slug().map_or(String::new(), |slug| slug + "-");
-    for (key, color) in &sheet.colors {
-        let mut content = name(&format!("{prefix}{key} {}", color.hex()));
+    for (text, color) in names(sheet) {
+        let mut content = name(&text);
         content.extend(b"RGB ");
-        for channel in channels(*color) {
+        for channel in channels(color) {
             content.extend((channel as f32).to_be_bytes());
         }
         content.extend(NORMAL.to_be_bytes());
@@ -114,6 +121,27 @@ fn adobe(sheet: &Sheet) -> Vec<u8> {
     }
     block(GROUP_END, &[]);
     bytes
+}
+
+/// Le nuancier propre à Photoshop, le seul dont Adobe publie le format :
+/// <https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/>
+pub(crate) fn photoshop(sheet: &Sheet) -> Vec<u8> {
+    const RGB: u16 = 0;
+    let mut words = Vec::new();
+    // La première version ignore les noms, la seconde les ajoute.
+    for version in [1, 2] {
+        words.extend([version, sheet.colors.len() as u16]);
+        for (name, color) in names(sheet) {
+            let [r, g, b] = [color.r, color.g, color.b].map(|channel| u16::from(channel) * 257);
+            words.extend([RGB, r, g, b, 0]);
+            if version == 2 {
+                let units: Vec<u16> = name.encode_utf16().chain([0]).collect();
+                words.extend([0, units.len() as u16]);
+                words.extend(units);
+            }
+        }
+    }
+    words.into_iter().flat_map(u16::to_be_bytes).collect()
 }
 
 /// Les règles d'import de Figma :
@@ -406,6 +434,21 @@ mod tests {
         ]
         .concat();
         assert_eq!(bytes, expected);
+    }
+
+    #[test]
+    fn photoshop_swatches_match_the_format_byte_for_byte() {
+        let color = b"\x00\x00\xFF\xFF\x33\x33\x00\x00\x00\x00";
+        let expected: Vec<u8> = [
+            &b"\x00\x01\x00\x01"[..],
+            color,
+            b"\x00\x02\x00\x01",
+            color,
+            // Couleur « 1 #FF3300 », zéro final compris.
+            b"\x00\x00\x00\x0A\x001\0 \0#\0F\0F\x003\x003\x000\x000\0\0",
+        ]
+        .concat();
+        assert_eq!(photoshop(&sheet(&COLORS[1..2], "")), expected);
     }
 
     #[test]

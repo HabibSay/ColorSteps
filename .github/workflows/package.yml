@@ -75,6 +75,8 @@ jobs:
           lipo -archs target/release/colorsteps
           # L'image demande d'accepter la licence.
           yes | PAGER=cat hdiutil attach -nobrowse -mountpoint /tmp/colorsteps dist/*.dmg > /dev/null
+          # Sans cette phrase, macOS refuse d'ouvrir les logiciels Adobe.
+          plutil -extract NSAppleEventsUsageDescription raw /tmp/colorsteps/ColorSteps.app/Contents/Info.plist
           /tmp/colorsteps/ColorSteps.app/Contents/MacOS/colorsteps 2> launch.log & app=$!
           sleep 10
           screencapture -x launch.png || true

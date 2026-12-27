@@ -137,6 +137,12 @@ Une couleur sans nom garde son numéro.
 
 ![La fenêtre d'export et ses formats](docs/captures/fr/export.png)
 
+Si Illustrator ou Photoshop est sur votre ordinateur, « Ouvrir dans » lui envoie les
+couleurs : le logiciel s'ouvre avec le nuancier en place, sans rien à importer. Dans
+Illustrator, elles rejoignent le document ouvert en couleurs globales. Renvoyez un
+dégradé enregistré après l'avoir modifié : ses couleurs sont mises à jour, et avec
+elles le dessin qui s'en sert. macOS demande votre accord la première fois.
+
 « Enregistrer sous » écrit un fichier pour votre logiciel de dessin, sans plugin à
 installer :
 

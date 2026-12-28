@@ -193,23 +193,25 @@ l'application vient aussi de la dernière version.
 
 ## Plugin Figma
 
-`figma` contient un plugin qui crée les couleurs dans le fichier Figma ouvert, en
-variables, en styles ou en calques. Il utilise le même moteur que le site, avec 15
-étapes au plus. Avec Node.js, pour le tester et l'écrire dans `figma/dist` :
+[`plugins/figma`](plugins/figma) contient un plugin qui crée les couleurs dans le
+fichier Figma ouvert, en variables, en styles ou en calques. Il utilise le même moteur
+que le site, avec 15 étapes au plus. Avec Node.js, pour le tester et refaire sa fenêtre,
+`ui.html`, après un changement dans `src` ou dans le moteur :
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo build --release --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir figma/target
-node --test figma/plugin.test.mjs
-node figma/build.mjs
+cargo build --release --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target
+node --test plugins/figma/plugin.test.mjs
+node plugins/figma/build.mjs
 ```
 
 Ensuite, dans l'application de bureau de Figma : Plugins, Development, « Import plugin
-from manifest… », puis choisir `figma/dist/manifest.json`. GitHub le fabrique aussi à
-chaque changement : il est sous « Artifacts », dans « Figma plugin ».
+from manifest… », puis choisir `plugins/figma/manifest.json`. Enregistrez
+le nouveau `ui.html` avec vos changements : on installe le plugin directement depuis
+ce dossier, et GitHub vérifie qu'il suit `src`.
 
 Le plugin ne supprime jamais rien et ne modifie que ce qu'il a créé. Ses textes sont
-dans `figma/src/texts.js`, en anglais et en français.
+dans `plugins/figma/src/texts.js`, en anglais et en français.
 
 ## Publier une version
 

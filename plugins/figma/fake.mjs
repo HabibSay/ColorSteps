@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const CODE = readFileSync(new URL("src/code.js", import.meta.url), "utf8");
+const CODE = readFileSync(new URL("code.js", import.meta.url), "utf8");
 
 class Item {
   #shared = new Map();

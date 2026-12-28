@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, 'claude/**']
     paths: &paths
-      - 'figma/**'
+      - 'plugins/figma/**'
       - 'site/engine/**'
       - 'site/engine.js'
       - 'src/color/**'
@@ -33,20 +33,26 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: site/engine -> ../../figma/target
+          workspaces: site/engine -> ../../plugins/figma/target
 
       - name: Engine
         run: |
-          cargo clippy --all-targets --locked --features full --manifest-path site/engine/Cargo.toml --target-dir figma/target -- -D warnings
-          cargo test --locked --features full --manifest-path site/engine/Cargo.toml --target-dir figma/target
-          cargo build --release --locked --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir figma/target
+          cargo clippy --all-targets --locked --features full --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target -- -D warnings
+          cargo test --locked --features full --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target
+          cargo build --release --locked --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target
 
       - name: Plugin
         run: |
-          node --test figma/plugin.test.mjs
-          node figma/build.mjs
+          node --test plugins/figma/plugin.test.mjs
+          node plugins/figma/build.mjs
+          # Celui du dépôt doit suivre ses sources. Le moteur compilé change d'une
+          # machine à l'autre : sa ligne ne compte pas.
+          git diff --exit-code -I'^const ENGINE = ' -- plugins/figma/ui.html
 
       - uses: actions/upload-artifact@v7
         with:
           name: colorsteps-figma
-          path: figma/dist
+          path: |
+            plugins/figma/manifest.json
+            plugins/figma/code.js
+            plugins/figma/ui.html

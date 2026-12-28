@@ -5,7 +5,7 @@ use super::{Workspace, texts};
 use crate::update::{Installed, Update, Updates};
 use futures::{StreamExt, channel::mpsc};
 use gpui_kit::{
-    Context, IntoElement, Styled,
+    Context, IntoElement, Styled, Window,
     component::{
         Sizable,
         button::{Button, ButtonVariants},
@@ -82,18 +82,22 @@ impl Workspace {
     }
 
     /// Un clic : passe à l'étape suivante.
-    fn advance_update(&mut self, cx: &mut Context<Self>) {
+    fn advance_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.offer.as_ref().map(|offer| offer.stage.clone()) {
-            Some(Stage::Available) => self.download_update(cx),
+            Some(Stage::Available) => {
+                self.download_update(window, cx);
+            }
             Some(Stage::Ready(file)) => self.install_update(file, cx),
             Some(Stage::Failed) => cx.open_url(texts(cx).download_url),
             Some(Stage::Downloading(_) | Stage::Installing) | None => {}
         }
     }
 
-    fn download_update(&mut self, cx: &mut Context<Self>) {
+    fn download_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(offer) = &self.offer else { return };
         let (updates, update) = (offer.updates.clone(), offer.update.clone());
+        // De quoi lire en attendant.
+        self.show_update_news(update.version.clone(), update.notes.clone(), window, cx);
         self.set_stage(Stage::Downloading(0), cx);
         let (sender, mut percents) = mpsc::unbounded();
         let download = cx.background_executor().spawn(async move {
@@ -139,7 +143,11 @@ impl Workspace {
         .detach();
     }
 
-    pub(super) fn update_button(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+    pub(super) fn update_button(
+        &self,
+        id: &'static str,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
         let Offer { update, stage, .. } = self.offer.as_ref()?;
         let texts = texts(cx);
         let version = update.version.to_string();
@@ -152,13 +160,13 @@ impl Workspace {
         };
         let busy = matches!(stage, Stage::Downloading(_) | Stage::Installing);
         Some(
-            Button::new("update")
+            Button::new(id)
                 .xsmall()
                 .px_2()
                 .map(|this| if busy { this.ghost() } else { this.primary() })
                 .label(label)
                 .tooltip((texts.new_version)(&version))
-                .on_click(cx.listener(|this, _, _, cx| this.advance_update(cx))),
+                .on_click(cx.listener(|this, _, window, cx| this.advance_update(window, cx))),
         )
     }
 }

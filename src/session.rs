@@ -1,6 +1,7 @@
 //! Ce que l'application retrouve à la prochaine ouverture.
 
 use crate::{color::Format, library::Id, palette::Palette, swatches::Swatches};
+use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
@@ -18,6 +19,10 @@ pub struct Session {
     pub swatches_id: Option<Id>,
     pub format: Format,
     pub panel_open: bool,
+    /// La version de l'application qui a écrit ce fichier.
+    pub version: Option<Version>,
+    /// Celle dont on a lu les nouveautés en la téléchargeant.
+    pub news_read: Option<Version>,
 }
 
 impl Default for Session {
@@ -29,6 +34,8 @@ impl Default for Session {
             swatches_id: None,
             format: Format::default(),
             panel_open: true,
+            version: None,
+            news_read: None,
         }
     }
 }

@@ -1,11 +1,12 @@
-//! Le moteur de l'application, appelé par la page du site.
+//! Le moteur de l'application, appelé par la page du site et par le plugin Figma.
 //!
 //! Les fichiers sont ceux de l'application et non une copie : la démo donne
 //! donc exactement les mêmes codes. La page envoie une demande en JSON et
 //! reçoit tout ce qu'elle affiche.
 //!
 //! La démo donne un aperçu, pas l'application entière : cinq étapes au plus et
-//! trois exports.
+//! trois exports. Le plugin va jusqu'à quinze, avec l'option `full` : au-delà, les
+//! codes ne tiennent plus dans sa fenêtre.
 
 #[allow(dead_code)]
 #[path = "../../../src/color/mod.rs"]
@@ -19,16 +20,18 @@ pub mod palette;
 
 use color::{Format, Mode, Rgb, contrast, ink, parse};
 use export::{Export, Sheet};
-use palette::Palette;
+use palette::{Palette, Step, StepKind};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-const STEPS: usize = 5;
+const STEPS: usize = if cfg!(feature = "full") { 15 } else { 5 };
 const EXPORTS: [Export; 3] = [Export::Css, Export::Variables, Export::Svg];
 
 #[derive(Deserialize)]
 struct Request {
     palette: Palette,
+    #[serde(default)]
+    name: String,
     #[serde(default)]
     format: Format,
     #[serde(default)]
@@ -42,10 +45,16 @@ enum Action {
     From(String),
     To(String),
     Swap,
+    /// Change une étape, qui se verrouille.
+    Step(usize, String),
+    /// Verrouille une étape, ou la libère.
+    Lock(usize),
 }
 
 #[derive(Serialize)]
 struct Reply {
+    /// Le nom du dégradé dans les exports.
+    group: String,
     palette: Palette,
     steps: Vec<Band>,
     modes: BTreeMap<&'static str, Vec<Rgb>>,
@@ -58,12 +67,14 @@ struct Band {
     ink: Rgb,
     code: String,
     contrast: f64,
+    locked: bool,
 }
 
 /// Rien si la demande est illisible, par exemple une couleur en cours de saisie.
 pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
     let Request {
         mut palette,
+        name,
         format,
         action,
     } = serde_json::from_slice(request).ok()?;
@@ -75,16 +86,19 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
         Some(Action::From(text)) => palette.from = parse(&text)?,
         Some(Action::To(text)) => palette.to = parse(&text)?,
         Some(Action::Swap) => palette.swap(),
+        Some(Action::Step(index, text)) => palette.set_step_color(index, parse(&text)?),
+        Some(Action::Lock(index)) => palette.toggle_lock(index),
         None => {}
     }
     let steps = palette
-        .colors()
+        .ramp()
         .into_iter()
-        .map(|color| Band {
+        .map(|Step { color, kind }| Band {
             color,
             ink: ink(color),
             code: format.write(color),
             contrast: contrast(color, ink(color)),
+            locked: kind == StepKind::Locked,
         })
         .collect();
     let modes = Mode::ALL
@@ -95,12 +109,13 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
             (mode.id(), palette.colors())
         })
         .collect();
-    let sheet = Sheet::of_gradient(&palette, "");
+    let sheet = Sheet::of_gradient(&palette, &name);
     let exports = EXPORTS
         .into_iter()
         .map(|export| (export.label(), export.write(&sheet, format)))
         .collect();
     serde_json::to_vec(&Reply {
+        group: sheet.group(),
         steps,
         modes,
         exports,
@@ -167,6 +182,46 @@ mod tests {
     }
 
     #[test]
+    fn the_group_follows_the_name() {
+        let group = |name| ask(json!({ "palette": palette(), "name": name })).unwrap();
+        assert_eq!(group("Bleu Océan")["group"], "bleu-ocean");
+        assert_eq!(group("")["group"], "gradient");
+    }
+
+    #[test]
+    #[cfg(feature = "full")]
+    fn the_plugin_stops_at_fifteen_steps() {
+        let many = json!({ "from": "#0EBEFF", "to": "#FF42B3", "steps": 17 });
+        let reply = ask(json!({ "palette": many })).unwrap();
+        assert_eq!(reply["steps"].as_array().unwrap().len(), 15);
+    }
+
+    #[test]
+    fn a_step_locks_on_its_color_and_lets_go() {
+        let act = |palette: &Value, action: Value| {
+            ask(json!({ "palette": palette, "action": action })).unwrap()
+        };
+        let reply = act(&palette(), json!({ "step": [2, "gold"] }));
+        assert_eq!(reply["steps"][2]["color"], "#FFD700");
+        let locked = |reply: &Value| {
+            let steps = reply["steps"].as_array().unwrap().clone();
+            steps
+                .iter()
+                .map(|step| step["locked"] == true)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(locked(&reply), [false, false, true, false, false]);
+        let reply = act(&reply["palette"], json!({ "lock": 2 }));
+        assert_eq!(locked(&reply), [false; 5]);
+        assert_eq!(reply["steps"][2]["color"], "#BC91D9");
+        // Les extrémités sont les deux couleurs choisies.
+        let reply = act(&palette(), json!({ "step": [4, "gold"] }));
+        assert_eq!(reply["palette"]["to"], "#FFD700");
+        assert_eq!(locked(&act(&palette(), json!({ "lock": 0 }))), [false; 5]);
+    }
+
+    #[test]
+    #[cfg(not(feature = "full"))]
     fn the_demo_stops_at_five_steps_and_three_exports() {
         let many = json!({ "from": "#0EBEFF", "to": "#FF42B3", "steps": 17 });
         let reply = ask(json!({ "palette": many })).unwrap();

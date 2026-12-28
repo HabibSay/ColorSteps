@@ -135,7 +135,8 @@ fenêtre.
 1. Créez une branche depuis `main`, avec un seul sujet par branche.
 2. Lancez `cargo fmt`, `cargo clippy --all-targets -- -D warnings` et `cargo test`.
 3. Si le changement se remarque à l'usage, ajoutez une ligne sous « Unreleased » dans
-   le [journal](CHANGELOG.md), en anglais. Laissez le numéro de version tel quel.
+   le journal, [en anglais](CHANGELOG.md) et [en français](CHANGELOG.fr.md) :
+   l'application affiche les deux. Laissez le numéro de version tel quel.
 4. Ouvrez la proposition (« pull request »). Dites ce qui change et comment vous
    l'avez vérifié, avec une capture si cela se voit à l'écran.
 
@@ -190,11 +191,33 @@ Ce qui arrive avec une version pas encore sortie porte
 version n'est pas la dernière, ni en brouillon ni en pré-version. La capture de
 l'application vient aussi de la dernière version.
 
+## Plugin Figma
+
+[`plugins/figma`](plugins/figma) contient un plugin qui crée les couleurs dans le
+fichier Figma ouvert, en variables, en styles ou en calques. Il utilise le même moteur
+que le site, avec 15 étapes au plus. Avec Node.js, pour le tester et refaire sa fenêtre,
+`ui.html`, après un changement dans `src` ou dans le moteur :
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target
+node --test plugins/figma/plugin.test.mjs
+node plugins/figma/build.mjs
+```
+
+Ensuite, dans l'application de bureau de Figma : Plugins, Development, « Import plugin
+from manifest… », puis choisir `plugins/figma/manifest.json`. Enregistrez
+le nouveau `ui.html` avec vos changements : on installe le plugin directement depuis
+ce dossier, et GitHub vérifie qu'il suit `src`.
+
+Le plugin ne supprime jamais rien et ne modifie que ce qu'il a créé. Ses textes sont
+dans `plugins/figma/src/texts.js`, en anglais et en français.
+
 ## Publier une version
 
 Cette partie est pour la personne qui s'occupe du projet.
 
-1. Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md) et
+1. Changer `version` dans `Cargo.toml`, compléter le journal dans les deux langues et
    fusionner dans `main`.
 2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
    avec tous les paquets et la page du journal. La case du formulaire décide si

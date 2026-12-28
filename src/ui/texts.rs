@@ -56,6 +56,8 @@ pub struct Texts {
     harmony_names: [&'static str; 4],
 
     pub about: &'static str,
+    pub news: &'static str,
+    pub news_of: fn(&str) -> String,
     pub developed_by: &'static str,
     pub copyright: &'static str,
     pub quit: &'static str,
@@ -213,6 +215,8 @@ static ENGLISH: Texts = Texts {
     harmony_names: ["Complementary", "Analogous", "Triadic", "Monochrome"],
 
     about: "About ColorSteps",
+    news: "What's new",
+    news_of: |version| format!("What's new in version {version}"),
     developed_by: "Developed by HabibSay",
     copyright: "© 2024–2026 HabibSay. Open source, under the MIT license.",
     quit: "Quit ColorSteps",
@@ -339,6 +343,8 @@ static FRENCH: Texts = Texts {
     harmony_names: ["Complémentaire", "Analogue", "Triadique", "Monochrome"],
 
     about: "À propos de ColorSteps",
+    news: "Nouveautés",
+    news_of: |version| format!("Nouveautés de la version {version}"),
     developed_by: "Développé par HabibSay",
     copyright: "© 2024–2026 HabibSay. Libre et gratuit, sous licence MIT.",
     quit: "Quitter ColorSteps",

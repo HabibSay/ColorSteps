@@ -1,0 +1,58 @@
+name: Figma plugin
+
+# Le plugin prêt à importer dans Figma, dans « Artifacts ». La publication se
+# fait à la main, depuis Figma.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: &paths
+      - 'plugins/figma/**'
+      - 'site/engine/**'
+      - 'site/engine.js'
+      - 'src/color/**'
+      - 'src/export.rs'
+      - 'src/palette.rs'
+      - '.github/workflows/figma.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: figma-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: site/engine -> ../../plugins/figma/target
+
+      - name: Engine
+        run: |
+          cargo clippy --all-targets --locked --features full --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target -- -D warnings
+          cargo test --locked --features full --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target
+          cargo build --release --locked --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir plugins/figma/target
+
+      - name: Plugin
+        run: |
+          node --test plugins/figma/plugin.test.mjs
+          node plugins/figma/build.mjs
+          # Celui du dépôt doit suivre ses sources. Le moteur compilé change d'une
+          # machine à l'autre : sa ligne ne compte pas.
+          git diff --exit-code -I'^const ENGINE = ' -- plugins/figma/ui.html
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: colorsteps-figma
+          path: |
+            plugins/figma/manifest.json
+            plugins/figma/code.js
+            plugins/figma/ui.html

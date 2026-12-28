@@ -1,9 +1,10 @@
 //! ColorSteps : dégradés par étapes entre deux couleurs.
 //!
 //! `color`, `palette`, `swatches`, `history`, `library`, `export`, `files`,
-//! `adobe`, `session` et `update` ne dépendent pas de l'interface.
+//! `adobe`, `changelog`, `session` et `update` ne dépendent pas de l'interface.
 
 pub mod adobe;
+pub mod changelog;
 pub mod color;
 pub mod export;
 pub mod files;

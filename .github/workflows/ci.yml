@@ -3,10 +3,10 @@ name: CI
 on:
   push:
     branches: [main, 'claude/**']
-    paths-ignore: ['**.md', 'docs/**', 'audit/**', 'site/**']
+    paths-ignore: ['**.md', 'docs/**', 'audit/**', 'site/**', 'plugins/**']
   pull_request:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'audit/**', 'site/**']
+    paths-ignore: ['**.md', 'docs/**', 'audit/**', 'site/**', 'plugins/**']
   workflow_dispatch:
 
 concurrency:

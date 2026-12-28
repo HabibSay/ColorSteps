@@ -6,6 +6,7 @@ mod package;
 
 pub use package::{Installed, Package};
 
+use crate::changelog::Notes;
 use anyhow::{Context as _, Result, ensure};
 use semver::Version;
 use serde::Deserialize;
@@ -37,6 +38,7 @@ pub struct Updates {
 #[derive(Clone, Debug)]
 pub struct Update {
     pub version: Version,
+    pub notes: Notes,
     name: String,
     url: String,
     size: u64,
@@ -99,6 +101,7 @@ impl Updates {
             .to_owned();
         Ok(Some(Update {
             version,
+            notes: Notes::of_release(&release.body.unwrap_or_default()),
             name: asset.name,
             url: asset.browser_download_url,
             size: asset.size,
@@ -166,6 +169,7 @@ impl Updates {
 #[derive(Deserialize)]
 struct Release {
     tag_name: String,
+    body: Option<String>,
     assets: Vec<Asset>,
 }
 

@@ -45,7 +45,7 @@ Elle fonctionne sans compte et hors ligne.
 
 Les paquets sont sur la page
 [Releases](https://github.com/HabibSay/ColorSteps/releases). Ce README suit le
-code, qui peut avoir de l'avance : le [journal](CHANGELOG.md) dit ce qu'apporte
+code, qui peut avoir de l'avance : le [journal](CHANGELOG.fr.md) dit ce qu'apporte
 chaque version.
 
 | Système | Fichier |

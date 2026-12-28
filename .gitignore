@@ -12,3 +12,4 @@ Thumbs.db
 /site/engine/target/
 /site/dist/
 /site/moved/
+/plugins/*/target/

@@ -137,7 +137,7 @@ function selectedColors() {
 
 const tellSelection = () => figma.ui.postMessage({ type: "selection", colors: selectedColors() });
 
-figma.showUI(__html__, { width: 320, height: 588, themeColors: true });
+figma.showUI(__html__, { width: 320, height: 632, themeColors: true });
 figma.on("selectionchange", tellSelection);
 
 figma.ui.onmessage = async (message) => {

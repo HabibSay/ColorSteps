@@ -185,7 +185,7 @@ draft or a pre-release. The capture of the app also comes from the latest versio
 ## Figma plugin
 
 `figma` holds a plugin that creates the colors in the open Figma file, as variables,
-styles or layers. It uses the same engine as the website, with every step. With
+styles or layers. It uses the same engine as the website, with up to 15 steps. With
 Node.js, to test it and write it to `figma/dist`:
 
 ```sh

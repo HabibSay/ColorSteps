@@ -5,6 +5,10 @@ const en = {
   first: "First color",
   second: "Second color",
   swap: "Swap the colors",
+  pipette: "Pick from the screen",
+  edit: "Change the color of step {}",
+  lock: "Lock step {}",
+  unlock: "Unlock step {}",
   take: "Use the selection's colors",
   takeHelp: "Select objects to take their colors",
   steps: "Steps",
@@ -27,6 +31,7 @@ const en = {
   left: "The {} extra colors from before are still there.",
   leftOne: "The extra color from before is still there.",
   failed: "Figma refused: {}",
+  noPipette: "The eyedropper isn't available here.",
   broken: "The plugin couldn't start. Close it and open it again.",
 };
 
@@ -35,6 +40,10 @@ const fr = {
   first: "Première couleur",
   second: "Deuxième couleur",
   swap: "Échanger les couleurs",
+  pipette: "Prélever à l'écran",
+  edit: "Changer la couleur de l'étape {}",
+  lock: "Verrouiller l'étape {}",
+  unlock: "Déverrouiller l'étape {}",
   take: "Prendre les couleurs de la sélection",
   takeHelp: "Sélectionnez des objets pour prendre leurs couleurs",
   steps: "Étapes",
@@ -57,6 +66,7 @@ const fr = {
   left: "Les {} couleurs en trop d'avant sont toujours là.",
   leftOne: "La couleur en trop d'avant est toujours là.",
   failed: "Figma a refusé : {}",
+  noPipette: "La pipette n'est pas disponible ici.",
   broken: "Le plugin n'a pas pu démarrer. Fermez-le et rouvrez-le.",
 };
 

@@ -194,8 +194,8 @@ l'application vient aussi de la dernière version.
 ## Plugin Figma
 
 `figma` contient un plugin qui crée les couleurs dans le fichier Figma ouvert, en
-variables, en styles ou en calques. Il utilise le même moteur que le site, avec toutes
-les étapes. Avec Node.js, pour le tester et l'écrire dans `figma/dist` :
+variables, en styles ou en calques. Il utilise le même moteur que le site, avec 15
+étapes au plus. Avec Node.js, pour le tester et l'écrire dans `figma/dist` :
 
 ```sh
 rustup target add wasm32-unknown-unknown

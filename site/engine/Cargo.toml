@@ -10,7 +10,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [features]
-# Toutes les étapes, pour le plugin Figma. La démo du site s'en passe.
+# Davantage d'étapes, pour le plugin Figma. La démo du site s'en passe.
 full = []
 
 # Celles des fichiers partagés avec l'application, aux mêmes versions.

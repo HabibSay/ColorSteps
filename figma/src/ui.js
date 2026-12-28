@@ -63,15 +63,64 @@ function render() {
   $("#count").textContent = steps;
   $("#mode").value = mode;
   $("#easing").value = easing;
-  $("#ramp").replaceChildren(...reply.steps.map(({ color, ink }) => {
-    const band = document.createElement("li");
-    band.style.background = color;
-    band.style.color = ink;
-    band.textContent = color;
-    return band;
-  }));
+  // Les bandes restent en place : le sélecteur ouvert sur l'une d'elles se fermerait.
+  const ramp = $("#ramp");
+  while (ramp.children.length > reply.steps.length) ramp.lastElementChild.remove();
+  while (ramp.children.length < reply.steps.length) ramp.append(band(ramp.children.length));
+  reply.steps.forEach((step, index) => paintBand(ramp.children[index], step, index));
   $("#create").textContent = fill(texts.create, reply.steps.length);
   document.querySelector(`[name=as][value=${state.as}]`).checked = true;
+}
+
+const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+/** Une bande : son code, puis les outils pour la modifier. */
+function band(index) {
+  const row = document.createElement("li");
+  row.innerHTML = `<span></span><span class="tools">
+    <label class="tool">${icon("pencil")}<input type="color"></label>
+    <button type="button" class="tool pipette">${icon("pipette")}</button>
+    <button type="button" class="tool lock"><svg aria-hidden="true"><use/></svg></button>
+  </span>`;
+  const set = (color) => changed(() => update({}, { step: [index, color] }));
+  const label = fill(texts.edit, index + 1);
+  const field = row.querySelector("input");
+  field.setAttribute("aria-label", label);
+  field.parentElement.title = label;
+  field.addEventListener("input", () => set(field.value));
+  const pipette = row.querySelector(".pipette");
+  pipette.title = texts.pipette;
+  pipette.setAttribute("aria-label", `${texts.pipette} (${index + 1})`);
+  pipette.addEventListener("click", () => pick(set));
+  row.querySelector(".lock").addEventListener("click", () => changed(() => update({}, { lock: index })));
+  return row;
+}
+
+function paintBand(row, { color, ink, locked }, index) {
+  row.style.background = color;
+  row.style.color = ink;
+  row.firstElementChild.textContent = color;
+  row.querySelector("input").value = color.toLowerCase();
+  const lock = row.querySelector(".lock");
+  // Les extrémités sont les deux couleurs choisies : rien à verrouiller.
+  lock.style.visibility = index === 0 || index === reply.steps.length - 1 ? "hidden" : "";
+  lock.title = fill(locked ? texts.unlock : texts.lock, index + 1);
+  lock.setAttribute("aria-label", lock.title);
+  lock.setAttribute("aria-pressed", locked);
+  lock.querySelector("use").setAttribute("href", locked ? "#i-lock" : "#i-unlock");
+}
+
+/** La pipette du navigateur, que Safari et Firefox n'ont pas. */
+async function pick(use) {
+  try {
+    use((await new EyeDropper().open()).sRGBHex);
+  } catch (error) {
+    // Échap : la personne a changé d'avis.
+    if (error.name === "AbortError") return;
+    console.warn(error);
+    document.body.classList.add("no-pipette");
+    say(texts.noPipette, true);
+  }
 }
 
 function renderSelection() {
@@ -104,6 +153,9 @@ function listen() {
       field.toggleAttribute("aria-invalid", !readable);
     });
     field.addEventListener("blur", render);
+    $(`[data-for=${id}]`).addEventListener("click", () => {
+      pick((color) => changed(() => update({}, { [id]: color })));
+    });
   }
   $("#swap").addEventListener("click", () => changed(() => update({}, "swap")));
   $("#steps").addEventListener("input", (event) => {
@@ -172,6 +224,7 @@ const receive = {
   },
 };
 
+document.body.classList.toggle("no-pipette", !("EyeDropper" in window));
 translate();
 load(Uint8Array.from(atob(ENGINE), (c) => c.charCodeAt(0))).then(() => {
   update();

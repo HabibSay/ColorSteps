@@ -74,7 +74,6 @@ category = "GraphicsAndDesign"
 description = "Gradients in steps, ready to paste into your code"
 authors = ["HabibSay"]
 before-packaging-command = "cargo build --release --locked"
-binaries-dir = "target/release"
 out-dir = "dist"
 license-file = "LICENSE"
 icons = [

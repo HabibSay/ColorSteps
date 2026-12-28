@@ -12,3 +12,5 @@ Thumbs.db
 /site/engine/target/
 /site/dist/
 /site/moved/
+/figma/target/
+/figma/dist/

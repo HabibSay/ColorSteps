@@ -191,6 +191,26 @@ Ce qui arrive avec une version pas encore sortie porte
 version n'est pas la dernière, ni en brouillon ni en pré-version. La capture de
 l'application vient aussi de la dernière version.
 
+## Plugin Figma
+
+`figma` contient un plugin qui crée les couleurs dans le fichier Figma ouvert, en
+variables, en styles ou en calques. Il utilise le même moteur que le site, avec toutes
+les étapes. Avec Node.js, pour le tester et l'écrire dans `figma/dist` :
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir figma/target
+node --test figma/plugin.test.mjs
+node figma/build.mjs
+```
+
+Ensuite, dans l'application de bureau de Figma : Plugins, Development, « Import plugin
+from manifest… », puis choisir `figma/dist/manifest.json`. GitHub le fabrique aussi à
+chaque changement : il est sous « Artifacts », dans « Figma plugin ».
+
+Le plugin ne supprime jamais rien et ne modifie que ce qu'il a créé. Ses textes sont
+dans `figma/src/texts.js`, en anglais et en français.
+
 ## Publier une version
 
 Cette partie est pour la personne qui s'occupe du projet.

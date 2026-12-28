@@ -1,0 +1,79 @@
+/* Les couleurs sont celles de Figma, claires ou sombres selon le réglage de la
+   personne. Les valeurs de secours servent à ouvrir la page hors de Figma. */
+* { box-sizing: border-box; margin: 0; }
+
+:root {
+  --bg: var(--figma-color-bg, #2c2c2c);
+  --field: var(--figma-color-bg-secondary, #383838);
+  --hover: var(--figma-color-bg-hover, #444);
+  --text: var(--figma-color-text, #fff);
+  --quiet: var(--figma-color-text-secondary, #b8b8b8);
+  --line: var(--figma-color-border, #4a4a4a);
+  --accent: var(--figma-color-bg-brand, #0c8ce9);
+  --on-accent: var(--figma-color-text-onbrand, #fff);
+  --danger: var(--figma-color-text-danger, #fca397);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100vh;
+  padding: 12px 16px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 11px/16px Inter, system-ui, sans-serif;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; border-radius: 5px; background: var(--field); cursor: pointer; }
+button:hover:enabled { background: var(--hover); }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+#ramp { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; list-style: none; border-radius: 5px; overflow: hidden; }
+#ramp li { flex: 1; min-height: 0; display: flex; align-items: center; padding-inline: 8px; font-size: 10px; line-height: 1; font-weight: 500; user-select: text; }
+
+.colors { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; }
+.color { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 5px; background: var(--field); }
+.color:focus-within { outline: 1px solid var(--accent); }
+.color input[type=color] { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: pointer; appearance: none; overflow: hidden; }
+.color input::-webkit-color-swatch-wrapper { padding: 0; }
+.color input::-webkit-color-swatch { border: 0; }
+.color input[type=text] { width: 100%; min-width: 0; border: 0; background: none; outline: 0; }
+.color input[aria-invalid] { color: var(--danger); }
+#swap { width: 28px; display: grid; place-items: center; }
+#swap svg { width: 14px; height: 14px; }
+
+#take { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 5px 8px; }
+#take:disabled { background: none; color: var(--quiet); }
+#take-colors { display: flex; gap: 3px; }
+#take-colors:empty { display: none; }
+#take-colors i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); }
+
+.row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
+.row > :first-child { color: var(--quiet); }
+.row select, .row input[type=text] { width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: var(--field); }
+.row select { padding-left: 4px; }
+.row select option { background: var(--bg); color: var(--text); }
+.row input::placeholder { color: var(--quiet); }
+.steps { display: flex; align-items: center; gap: 8px; }
+.steps input { flex: 1; min-width: 0; height: 16px; border-radius: 8px; appearance: none; background: none; cursor: pointer; }
+.steps input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent) 0 0) 0 / var(--part) 100% no-repeat var(--line); }
+.steps input::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; appearance: none; background: var(--accent); }
+.steps input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.steps input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.steps input::-moz-range-thumb { width: 14px; height: 14px; border: 0; background: var(--accent); }
+.steps output { width: 16px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+fieldset { min-width: 0; border: 0; padding: 0; display: flex; border-radius: 5px; background: var(--field); }
+fieldset label { flex: 1; display: grid; place-items: center; height: 28px; border-radius: 5px; cursor: pointer; }
+fieldset input { position: absolute; opacity: 0; pointer-events: none; }
+fieldset label:has(:checked) { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); }
+
+#create { min-height: 32px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#create:hover:enabled { background: var(--accent); filter: brightness(1.08); }
+#create:disabled { opacity: 0.5; }
+#status { min-height: 32px; color: var(--quiet); overflow-wrap: anywhere; }
+#status.problem { color: var(--danger); }

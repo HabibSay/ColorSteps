@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>{{css}}</style>
+</head>
+<body>
+<ol id="ramp"></ol>
+
+<div class="colors">
+  <div class="color"><input type="color" id="from-picker" data-label="first"><input type="text" id="from" data-label="first" spellcheck="false"></div>
+  <button type="button" id="swap" data-label="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></button>
+  <div class="color"><input type="color" id="to-picker" data-label="second"><input type="text" id="to" data-label="second" spellcheck="false"></div>
+</div>
+
+<button type="button" id="take"><span id="take-colors"></span><span id="take-label"></span></button>
+
+<div class="row"><label for="steps" data-t="steps"></label><span class="steps"><input type="range" id="steps" min="3" max="17"><output id="count" for="steps"></output></span></div>
+<div class="row"><label for="mode" data-t="mode"></label><select id="mode"><option value="oklab">OKLab</option><option value="oklch">OKLCH</option><option value="hsl">HSL</option><option value="rgb" data-t="rgb"></option></select></div>
+<div class="row"><label for="easing" data-t="easing"></label><select id="easing"><option value="linear" data-t="linear"></option><option value="ease-in">Ease-in</option><option value="ease-out">Ease-out</option><option value="ease-in-out">Ease-in-out</option></select></div>
+<div class="row"><label for="name" data-t="name"></label><input type="text" id="name" maxlength="60" autocomplete="off"></div>
+<div class="row"><span id="as-label" data-t="as"></span><fieldset aria-labelledby="as-label"><label><input type="radio" name="as" value="variables"><span data-t="variables"></span></label><label><input type="radio" name="as" value="styles"><span data-t="styles"></span></label><label><input type="radio" name="as" value="layers"><span data-t="layers"></span></label></fieldset></div>
+
+<button type="button" id="create"></button>
+<p id="status" role="status"></p>
+
+<script>
+{{script}}
+</script>
+</body>
+</html>

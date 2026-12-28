@@ -1,11 +1,11 @@
-//! Le moteur de l'application, appelé par la page du site.
+//! Le moteur de l'application, appelé par la page du site et par le plugin Figma.
 //!
 //! Les fichiers sont ceux de l'application et non une copie : la démo donne
 //! donc exactement les mêmes codes. La page envoie une demande en JSON et
 //! reçoit tout ce qu'elle affiche.
 //!
 //! La démo donne un aperçu, pas l'application entière : cinq étapes au plus et
-//! trois exports.
+//! trois exports. Le plugin a toutes les étapes, avec l'option `full`.
 
 #[allow(dead_code)]
 #[path = "../../../src/color/mod.rs"]
@@ -23,12 +23,18 @@ use palette::Palette;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-const STEPS: usize = 5;
+const STEPS: usize = if cfg!(feature = "full") {
+    palette::MAX_STEPS
+} else {
+    5
+};
 const EXPORTS: [Export; 3] = [Export::Css, Export::Variables, Export::Svg];
 
 #[derive(Deserialize)]
 struct Request {
     palette: Palette,
+    #[serde(default)]
+    name: String,
     #[serde(default)]
     format: Format,
     #[serde(default)]
@@ -46,6 +52,8 @@ enum Action {
 
 #[derive(Serialize)]
 struct Reply {
+    /// Le nom du dégradé dans les exports.
+    group: String,
     palette: Palette,
     steps: Vec<Band>,
     modes: BTreeMap<&'static str, Vec<Rgb>>,
@@ -64,6 +72,7 @@ struct Band {
 pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
     let Request {
         mut palette,
+        name,
         format,
         action,
     } = serde_json::from_slice(request).ok()?;
@@ -95,12 +104,13 @@ pub fn answer(request: &[u8]) -> Option<Vec<u8>> {
             (mode.id(), palette.colors())
         })
         .collect();
-    let sheet = Sheet::of_gradient(&palette, "");
+    let sheet = Sheet::of_gradient(&palette, &name);
     let exports = EXPORTS
         .into_iter()
         .map(|export| (export.label(), export.write(&sheet, format)))
         .collect();
     serde_json::to_vec(&Reply {
+        group: sheet.group(),
         steps,
         modes,
         exports,
@@ -167,6 +177,22 @@ mod tests {
     }
 
     #[test]
+    fn the_group_follows_the_name() {
+        let group = |name| ask(json!({ "palette": palette(), "name": name })).unwrap();
+        assert_eq!(group("Bleu Océan")["group"], "bleu-ocean");
+        assert_eq!(group("")["group"], "gradient");
+    }
+
+    #[test]
+    #[cfg(feature = "full")]
+    fn the_plugin_has_every_step() {
+        let many = json!({ "from": "#0EBEFF", "to": "#FF42B3", "steps": 17 });
+        let reply = ask(json!({ "palette": many })).unwrap();
+        assert_eq!(reply["steps"].as_array().unwrap().len(), 17);
+    }
+
+    #[test]
+    #[cfg(not(feature = "full"))]
     fn the_demo_stops_at_five_steps_and_three_exports() {
         let many = json!({ "from": "#0EBEFF", "to": "#FF42B3", "steps": 17 });
         let reply = ask(json!({ "palette": many })).unwrap();

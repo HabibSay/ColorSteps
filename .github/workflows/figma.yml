@@ -1,0 +1,52 @@
+name: Figma plugin
+
+# Le plugin prêt à importer dans Figma, dans « Artifacts ». La publication se
+# fait à la main, depuis Figma.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: &paths
+      - 'figma/**'
+      - 'site/engine/**'
+      - 'site/engine.js'
+      - 'src/color/**'
+      - 'src/export.rs'
+      - 'src/palette.rs'
+      - '.github/workflows/figma.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: figma-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: site/engine -> ../../figma/target
+
+      - name: Engine
+        run: |
+          cargo clippy --all-targets --locked --features full --manifest-path site/engine/Cargo.toml --target-dir figma/target -- -D warnings
+          cargo test --locked --features full --manifest-path site/engine/Cargo.toml --target-dir figma/target
+          cargo build --release --locked --features full --target wasm32-unknown-unknown --manifest-path site/engine/Cargo.toml --target-dir figma/target
+
+      - name: Plugin
+        run: |
+          node --test figma/plugin.test.mjs
+          node figma/build.mjs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: colorsteps-figma
+          path: figma/dist

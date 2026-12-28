@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- What's new, in the app: it shows while an update downloads, or the first time a
+  version installed by hand is opened. “About” lets you read it again.
+
 ## [1.4.0] - not published yet
 
 ### Added

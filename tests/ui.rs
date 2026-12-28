@@ -2,6 +2,7 @@
 
 use colorsteps::{
     adobe::{App as DesignApp, Refusal},
+    changelog,
     color::{Format, Rgb},
     export::Sheet,
     files::File,
@@ -598,6 +599,7 @@ fn the_window_reopens_as_it_was_left(cx: &mut TestAppContext) {
     // Fermer sans attendre enregistre quand même.
     bench.press("x", cx);
     session.palette.swap();
+    session.version = Some(changelog::current());
     cx.update_window(bench.window, |_, window, _| window.remove_window())
         .unwrap();
     cx.run_until_parked();
@@ -901,5 +903,71 @@ fn a_palette_exports_with_the_names_of_its_colors(cx: &mut TestAppContext) {
             ":root {{\n  --palette-fond-clair: {};\n  --palette-2: {};\n}}",
             codes[0], codes[1]
         )
+    );
+}
+
+/// Ouvre une session écrite par `version`, comme le fait `main`.
+fn news_after(
+    version: Option<&str>,
+    read: Option<&str>,
+    cx: &mut TestAppContext,
+) -> (Bench, Option<String>) {
+    let parse = |version: &str| version.parse().unwrap();
+    let session = Session {
+        version: version.map(parse),
+        news_read: read.map(parse),
+        ..Session::default()
+    };
+    let bench = Bench::with_session(session, cx);
+    bench.act(cx, |window, cx| {
+        let root = window.root::<Root>().unwrap().unwrap();
+        let view = root.read(cx).view().clone();
+        let workspace = view.downcast::<Workspace>().unwrap();
+        workspace.update(cx, |this, cx| this.show_news(window, cx));
+    });
+    let news = bench.label("news", cx);
+    (bench, news)
+}
+
+#[gpui_kit::test]
+fn a_new_version_shows_its_news_once(cx: &mut TestAppContext) {
+    let current = changelog::current().to_string();
+    // Une version d'avant ce suivi : seulement les nouveautés de celle-ci.
+    let (bench, news) = news_after(None, None, cx);
+    let news = news.unwrap();
+    assert!(news.contains("### Ajouts") && !news.contains("## Version"));
+    // Noté tout de suite, sans attendre la fermeture.
+    let saved = Session::load(&bench.session);
+    assert_eq!(saved.version, Some(changelog::current()));
+
+    assert_eq!(news_after(Some(&current), None, cx).1, None);
+    assert_eq!(news_after(Some("99.0.0"), None, cx).1, None);
+}
+
+#[gpui_kit::test]
+fn skipped_versions_are_told_too_but_not_what_was_read(cx: &mut TestAppContext) {
+    let current = changelog::current().to_string();
+    let (_, news) = news_after(Some("1.1.0"), None, cx);
+    let news = news.unwrap();
+    for version in ["1.2.0", "1.3.0", &current] {
+        assert!(news.contains(&format!("## Version {version}")), "{version}");
+    }
+    assert!(!news.contains("## Version 1.1.0"));
+
+    let (_, news) = news_after(Some("1.1.0"), Some(&current), cx);
+    assert!(!news.unwrap().contains(&format!("## Version {current}")));
+}
+
+#[gpui_kit::test]
+fn about_leads_to_the_history(cx: &mut TestAppContext) {
+    let bench = Bench::new(cx);
+    bench.click("about", cx);
+    bench.click("about-news", cx);
+    assert!(!bench.shows("about-news", cx));
+    assert!(
+        bench
+            .label("news", cx)
+            .unwrap()
+            .contains("## Version 1.0.0")
     );
 }

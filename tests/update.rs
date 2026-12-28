@@ -1,6 +1,7 @@
 //! La mise à jour de bout en bout : un vrai serveur, de vrais fichiers.
 
 use colorsteps::{
+    changelog,
     session::Session,
     ui::{self, Language, Workspace},
     update::{Installed, Package, Updates},
@@ -49,6 +50,10 @@ fn serve(files: impl FnOnce(&str) -> HashMap<&'static str, Vec<u8>>) -> String {
 /// Une version 9.0.0 dont le paquet pour ce système contient `served`, annoncé
 /// avec l'empreinte de `announced`.
 fn release(served: &[u8], announced: &[u8]) -> String {
+    release_with(served, announced, None)
+}
+
+fn release_with(served: &[u8], announced: &[u8], body: Option<&str>) -> String {
     let digest: String = Sha256::digest(announced)
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -66,7 +71,7 @@ fn release(served: &[u8], announced: &[u8]) -> String {
                 "browser_download_url": format!("{address}/file"),
             })
         });
-        let feed = serde_json::json!({ "tag_name": "v9.0.0", "assets": assets });
+        let feed = serde_json::json!({ "tag_name": "v9.0.0", "body": body, "assets": assets });
         HashMap::from([
             ("/latest", feed.to_string().into_bytes()),
             ("/file", served.to_vec()),
@@ -119,9 +124,13 @@ impl Bench {
     }
 
     fn click_update(&self, cx: &mut TestAppContext) {
+        self.click("update", cx);
+    }
+
+    fn click(&self, id: &'static str, cx: &mut TestAppContext) {
         cx.update_window(self.window, |_, window, cx| {
             window.render_frame(cx);
-            window.click("update", cx);
+            window.click(id, cx);
         })
         .unwrap();
         cx.run_until_parked();
@@ -156,10 +165,32 @@ async fn two_clicks_replace_the_application_and_restart_it(cx: &mut TestAppConte
     bench.click_update(cx);
     assert_eq!(bench.copy(), "nouveau");
     assert_eq!(restart.await.unwrap().0.as_ref(), Some(&bench.copy));
-    assert_eq!(
-        Session::load(&bench.folder.path().join("session.json")),
-        Session::default()
-    );
+    let session = Session::load(&bench.folder.path().join("session.json"));
+    assert_eq!(session.version, Some(changelog::current()));
+    assert_eq!(session.news_read, None);
+}
+
+#[gpui_kit::test]
+async fn the_news_are_there_to_read_while_it_downloads(cx: &mut TestAppContext) {
+    let body = "### Added\n- Something\n  new\n\n# Français\n\n### Ajouts\n- Du neuf\n";
+    let bench = Bench::new(release_with(b"nouveau", b"nouveau", Some(body)), cx);
+    assert!(!bench.has("news", cx));
+    bench.click_update(cx);
+    let news = cx
+        .update_window(bench.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.find("news").label().unwrap().to_owned()
+        })
+        .unwrap();
+    assert_eq!(news, "### Added\n- Something new");
+
+    // La fenêtre des nouveautés mène au bout de la mise à jour.
+    let restart = cx.expect_restart();
+    bench.click("news-update", cx);
+    assert_eq!(bench.copy(), "nouveau");
+    restart.await.unwrap();
+    let session = Session::load(&bench.folder.path().join("session.json"));
+    assert_eq!(session.news_read, Some("9.0.0".parse().unwrap()));
 }
 
 #[gpui_kit::test]

@@ -15,6 +15,7 @@ use super::{
     update_button::Offer,
 };
 use crate::{
+    changelog,
     color::{Format, Rgb},
     export::Sheet,
     history::History,
@@ -35,9 +36,10 @@ use gpui_kit::{
     div,
     prelude::*,
 };
+use semver::Version;
 use std::{
     io,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
@@ -84,6 +86,11 @@ pub struct Workspace {
     hide_toast: Option<Task<()>>,
     pub(super) offer: Option<Offer>,
     session_path: Option<PathBuf>,
+    /// L'application a déjà servi ici.
+    pub(super) returning: bool,
+    /// La version qui a écrit la session retrouvée à l'ouverture.
+    pub(super) last_version: Option<Version>,
+    pub(super) news_read: Option<Version>,
     pending_save: Option<Task<()>>,
     focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
@@ -101,10 +108,13 @@ impl Workspace {
             swatches_id,
             format,
             panel_open,
+            version,
+            news_read,
         } = session_path
             .as_deref()
             .map(Session::load)
             .unwrap_or_default();
+        let returning = session_path.as_deref().is_some_and(Path::exists);
         let folder = session_path.as_deref().and_then(|path| path.parent());
         let gradients = cx.new(|_| Library::load(folder));
         let palettes = cx.new(|_| Library::load(folder));
@@ -177,6 +187,9 @@ impl Workspace {
             hide_toast: None,
             offer: None,
             session_path,
+            returning,
+            last_version: version,
+            news_read,
             pending_save: None,
             focus: cx.focus_handle(),
             _subscriptions: subscriptions,
@@ -603,6 +616,8 @@ impl Workspace {
             swatches_id: self.swatches_id,
             format: self.format,
             panel_open: self.panel_open,
+            version: Some(changelog::current()),
+            news_read: self.news_read.clone(),
         };
         if let Err(error) = session.save(path) {
             eprintln!("session non enregistrée ({}) : {error}", path.display());

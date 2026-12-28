@@ -11,6 +11,7 @@ mod curve;
 mod export_dialog;
 mod help_dialog;
 mod library_dialog;
+mod news_dialog;
 mod palette_bar;
 mod ramp;
 mod swatch;

@@ -67,7 +67,7 @@ impl Workspace {
                 )
                 .child(
                     group()
-                        .children(self.update_button(cx))
+                        .children(self.update_button("update", cx))
                         .child(
                             button("undo", IconName::Undo2)
                                 .tooltip_with_action(texts.undo, &Undo, None)

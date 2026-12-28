@@ -2,7 +2,7 @@
 
 use super::{
     assets::{LINKEDIN, LOGO},
-    texts,
+    news_dialog, texts,
     theme::Display,
 };
 use gpui_kit::{
@@ -67,6 +67,16 @@ fn about(cx: &App) -> impl IntoElement + use<> {
                                 .text_color(muted)
                                 .child(concat!("Version ", env!("CARGO_PKG_VERSION"))),
                         ),
+                )
+                .child(
+                    Button::new("about-news")
+                        .ml_auto()
+                        .small()
+                        .label(texts.news)
+                        .on_click(|_, window, cx| {
+                            window.close_dialog(cx);
+                            news_dialog::open_history(window, cx);
+                        }),
                 ),
         )
         .child(

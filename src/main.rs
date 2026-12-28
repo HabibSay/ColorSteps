@@ -45,6 +45,7 @@ fn main() {
         let window = gpui_kit::open_window(options, cx, |window, cx| {
             cx.new(|cx| {
                 let mut workspace = Workspace::new(Session::default_path(), window, cx);
+                workspace.show_news(window, cx);
                 workspace.look_for_update(Updates::of_this_copy, cx);
                 workspace
             })

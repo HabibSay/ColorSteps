@@ -135,7 +135,8 @@ fenêtre.
 1. Créez une branche depuis `main`, avec un seul sujet par branche.
 2. Lancez `cargo fmt`, `cargo clippy --all-targets -- -D warnings` et `cargo test`.
 3. Si le changement se remarque à l'usage, ajoutez une ligne sous « Unreleased » dans
-   le [journal](CHANGELOG.md), en anglais. Laissez le numéro de version tel quel.
+   le journal, [en anglais](CHANGELOG.md) et [en français](CHANGELOG.fr.md) :
+   l'application affiche les deux. Laissez le numéro de version tel quel.
 4. Ouvrez la proposition (« pull request »). Dites ce qui change et comment vous
    l'avez vérifié, avec une capture si cela se voit à l'écran.
 
@@ -194,7 +195,7 @@ l'application vient aussi de la dernière version.
 
 Cette partie est pour la personne qui s'occupe du projet.
 
-1. Changer `version` dans `Cargo.toml`, compléter le [journal](CHANGELOG.md) et
+1. Changer `version` dans `Cargo.toml`, compléter le journal dans les deux langues et
    fusionner dans `main`.
 2. Sur GitHub, onglet Actions, lancer « Release » : elle prépare un brouillon
    avec tous les paquets et la page du journal. La case du formulaire décide si

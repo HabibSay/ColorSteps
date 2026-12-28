@@ -70,8 +70,12 @@ jobs:
             gh workflow run site.yml --ref main
             exit
           fi
-          awk -v title="## [$version]" 'index($0, title) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
-          test -s notes.md
+          # L'application lit cette page et sépare les langues à « # Français ».
+          for file in CHANGELOG.md CHANGELOG.fr.md; do
+            awk -v title="## [$version]" 'index($0, title) == 1 { on = 1; next } /^## / { on = 0 } on' "$file" > "notes-$file"
+            grep -q . "notes-$file"
+          done
+          { cat notes-CHANGELOG.md; printf '\n# Français\n'; cat notes-CHANGELOG.fr.md; } > notes.md
           gh release create "v$version" dist/* --draft --prerelease="$PRERELEASE" --target "$GITHUB_SHA" --title "ColorSteps $version" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

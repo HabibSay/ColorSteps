@@ -129,7 +129,8 @@ If it shows on screen, look at it too, in a small window as well.
 1. Create a branch from `main`, with one subject per branch.
 2. Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 3. If people will notice the change, add a line under “Unreleased” in the
-   [changelog](CHANGELOG.md), in English. Leave the version number as it is.
+   [changelog](CHANGELOG.md), in English, and in [its French version](CHANGELOG.fr.md).
+   The app shows both. Leave the version number as it is.
 4. Open the pull request. Say what changes and how you checked it, with a screenshot
    if it shows on screen.
 
@@ -185,7 +186,7 @@ draft or a pre-release. The capture of the app also comes from the latest versio
 
 This part is for the maintainer.
 
-1. Change `version` in `Cargo.toml`, complete the [changelog](CHANGELOG.md) and
+1. Change `version` in `Cargo.toml`, complete the [changelog](CHANGELOG.md) in both languages and
    merge into `main`.
 2. On GitHub, in the Actions tab, run “Release”: it prepares a draft with all the
    packages and the changelog entry. The box in the form decides if it is a

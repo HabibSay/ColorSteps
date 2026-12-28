@@ -100,7 +100,9 @@ jobs:
           test "$(lipo -archs "$app")" = "$arch"
           # Un Mac Apple Silicon refuse tout programme sans signature, même locale.
           if [ "$arch" = arm64 ]; then
-            codesign --verify --verbose "$app"
+            # Hors du paquet : lui n'est pas signé, seul le programme l'est.
+            cp "$app" /tmp/colorsteps-program
+            codesign --verify --verbose /tmp/colorsteps-program
             hdiutil detach -force /tmp/colorsteps
             exit
           fi

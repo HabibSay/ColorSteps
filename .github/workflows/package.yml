@@ -19,16 +19,22 @@ jobs:
         include:
           - os: windows-latest
             formats: nsis
-          - os: macos-latest
-            formats: dmg
           - os: macos-26-intel
             formats: dmg
+          # Sur un Mac Intel aussi : GitHub n'a souvent aucun Mac Apple Silicon
+          # libre, et le paquet manquait. Il ne peut donc pas être lancé ici ;
+          # « CI » fait tourner les tests sur ces Mac.
+          - os: macos-26-intel
+            formats: dmg
+            target: aarch64-apple-darwin
           # La plus ancienne image disponible : les paquets exigent la glibc
           # de la machine qui les construit, ou une plus récente.
           - os: ubuntu-22.04
             formats: deb,appimage
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    env:
+      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v7
 
@@ -39,6 +45,8 @@ jobs:
           sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libfontconfig-dev
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
 
       - uses: taiki-e/install-action@v2
         with:
@@ -58,8 +66,15 @@ jobs:
             https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
           chmod 755 "$tools/AppRun-x86_64"
 
+      # Après cargo-packager, qui doit rester celui de cette machine.
+      - name: Other processor
+        if: matrix.target
+        run: |
+          rustup target add "$TARGET"
+          echo "CARGO_BUILD_TARGET=$TARGET" >> "$GITHUB_ENV"
+
       - name: Package
-        run: cargo packager --release --formats ${{ matrix.formats }}
+        run: cargo packager --release --formats ${{ matrix.formats }} ${{ matrix.target && format('--target {0}', matrix.target) }}
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
 
@@ -69,15 +84,29 @@ jobs:
         run: cp target/release/colorsteps.exe dist/ColorSteps-portable.exe
 
       # Ouvre l'application depuis l'image disque et garde une capture.
-      - name: Launch from the disk image
+      - name: Check the disk image, and launch it
         if: runner.os == 'macOS'
         run: |
-          lipo -archs target/release/colorsteps
+          case "$TARGET" in
+            aarch64-*) arch=arm64 name=aarch64 ;;
+            *) arch=x86_64 name=x64 ;;
+          esac
+          ls dist/*_"$name".dmg
           # L'image demande d'accepter la licence.
           yes | PAGER=cat hdiutil attach -nobrowse -mountpoint /tmp/colorsteps dist/*.dmg > /dev/null
           # Sans cette phrase, macOS refuse d'ouvrir les logiciels Adobe.
           plutil -extract NSAppleEventsUsageDescription raw /tmp/colorsteps/ColorSteps.app/Contents/Info.plist
-          /tmp/colorsteps/ColorSteps.app/Contents/MacOS/colorsteps 2> launch.log & app=$!
+          app=/tmp/colorsteps/ColorSteps.app/Contents/MacOS/colorsteps
+          test "$(lipo -archs "$app")" = "$arch"
+          # Un Mac Apple Silicon refuse tout programme sans signature, même locale.
+          if [ "$arch" = arm64 ]; then
+            # Hors du paquet : lui n'est pas signé, seul le programme l'est.
+            cp "$app" /tmp/colorsteps-program
+            codesign --verify --verbose /tmp/colorsteps-program
+            hdiutil detach -force /tmp/colorsteps
+            exit
+          fi
+          "$app" 2> launch.log & app=$!
           sleep 10
           screencapture -x launch.png || true
           cat launch.log
@@ -85,15 +114,15 @@ jobs:
           hdiutil detach -force /tmp/colorsteps
 
       - uses: actions/upload-artifact@v7
-        if: runner.os == 'macOS' && !cancelled()
+        if: runner.os == 'macOS' && !matrix.target && !cancelled()
         with:
-          name: launch-${{ runner.os }}-${{ runner.arch }}
+          name: launch-${{ runner.os }}
           path: launch.*
           retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
-          name: colorsteps-${{ runner.os }}-${{ runner.arch }}
+          name: colorsteps-${{ runner.os }}-${{ matrix.target || runner.arch }}
           path: |
             dist/*.exe
             dist/*.dmg
